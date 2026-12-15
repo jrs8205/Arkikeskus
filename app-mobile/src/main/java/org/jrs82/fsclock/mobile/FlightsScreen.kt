@@ -18,9 +18,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -126,9 +126,12 @@ internal fun FlightsSection() {
                     onValueChange = {}, readOnly = true,
                     label = { Text(stringResource(R.string.flights_airport)) },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = menuOpen) },
-                    modifier = Modifier.menuAnchor().fillMaxWidth(),
+                    modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
                 )
-                ExposedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                ExposedDropdownMenu(
+                    expanded = menuOpen, onDismissRequest = { menuOpen = false },
+                    containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 3.dp,
+                ) {
                     FinaviaAirports.ALL.forEach { ap ->
                         DropdownMenuItem(text = { Text("${ap.name} (${ap.iata})") }, onClick = { airport = ap.iata; menuOpen = false })
                     }
@@ -136,8 +139,8 @@ internal fun FlightsSection() {
             }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = dir == FlightDir.DEP, onClick = { dir = FlightDir.DEP }, label = { Text(stringResource(R.string.flights_departures)) })
-                FilterChip(selected = dir == FlightDir.ARR, onClick = { dir = FlightDir.ARR }, label = { Text(stringResource(R.string.flights_arrivals)) })
+                ArkiFilterChip(selected = dir == FlightDir.DEP, onClick = { dir = FlightDir.DEP }, label = { Text(stringResource(R.string.flights_departures)) })
+                ArkiFilterChip(selected = dir == FlightDir.ARR, onClick = { dir = FlightDir.ARR }, label = { Text(stringResource(R.string.flights_arrivals)) })
             }
             Spacer(Modifier.height(8.dp))
         }

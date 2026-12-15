@@ -303,6 +303,7 @@ class TripTrackingService : Service() {
         } catch (e: Exception) {
         }
         if (TripTracker.state.value.waitingForCar) TripTracker.checkCarDeadline(this)
+        TripTracker.flushRoute()
         super.onDestroy()
     }
 

@@ -46,15 +46,23 @@ internal class HistoryFormat(private val context: Context, val locale: Locale, v
 
     fun interval(trip: TripEntity, spoken: Boolean = false) = interval(trip.historyInterval(), spoken)
 
-    fun interval(span: HistoryInterval, spoken: Boolean = false): String {
-        val start = Instant.ofEpochMilli(span.startedAtMs).atZone(zone)
-        val end = Instant.ofEpochMilli(span.endedAtMs).atZone(zone)
-        val clock = time.format(start)
-        val from = if (span.estimatedStart) context.getString(
+    fun start(span: HistoryInterval, spoken: Boolean = false): String {
+        val clock = time.format(Instant.ofEpochMilli(span.startedAtMs).atZone(zone))
+        return if (span.estimatedStart) context.getString(
             if (spoken) R.string.gps_history_approximately else R.string.gps_history_estimated, clock,
         ) else clock
-        val until = if (end.toLocalDate() == start.toLocalDate()) time.format(end)
+    }
+
+    fun end(span: HistoryInterval, spoken: Boolean = false): String {
+        val start = Instant.ofEpochMilli(span.startedAtMs).atZone(zone)
+        val end = Instant.ofEpochMilli(span.endedAtMs).atZone(zone)
+        return if (end.toLocalDate() == start.toLocalDate()) time.format(end)
             else "${date(end.toLocalDate(), spoken)} ${time.format(end)}"
+    }
+
+    fun interval(span: HistoryInterval, spoken: Boolean = false): String {
+        val from = start(span, spoken)
+        val until = end(span, spoken)
         return if (spoken) context.getString(R.string.gps_history_interval, from, until) else "$from–$until"
     }
 
@@ -68,6 +76,8 @@ internal class HistoryFormat(private val context: Context, val locale: Locale, v
         val value = numbers.parse(q.value, ParsePosition(0)) ?: return context.getString(R.string.gps_history_unavailable)
         return measures.format(Measure(value, unit))
     }
+
+    fun stopDuration(ms: Long) = if (ms < 60000) "${ms / 1000} s" else TripFormat.clock(ms)
 
     fun spokenDuration(ms: Long): String {
         val seconds = ms / 1000

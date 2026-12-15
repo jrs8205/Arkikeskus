@@ -18,9 +18,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -103,7 +103,7 @@ internal fun WarningsSection() {
         Row(modifier = Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             days.forEachIndexed { i, d ->
-                FilterChip(selected = i == dayIndex, onClick = { dayIndex = i },
+                ArkiFilterChip(selected = i == dayIndex, onClick = { dayIndex = i },
                     label = { Text(d.chipLabel().resolve(context)) })
             }
         }
@@ -114,9 +114,12 @@ internal fun WarningsSection() {
                 value = regionLabel(region), onValueChange = {}, readOnly = true,
                 label = { Text(stringResource(R.string.warning_region_label)) },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = menuOpen) },
-                modifier = Modifier.menuAnchor().fillMaxWidth(),
+                modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
             )
-            ExposedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            ExposedDropdownMenu(
+                expanded = menuOpen, onDismissRequest = { menuOpen = false },
+                containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 3.dp,
+            ) {
                 regions.forEach { r ->
                     DropdownMenuItem(text = { Text(regionLabel(r)) }, onClick = {
                         region = r; menuOpen = false

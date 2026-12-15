@@ -178,7 +178,7 @@
     <string name="settings_download_install_sub">Hämtas från GitHub-utgåvan. Installationen kräver behörighet att installera appar från okända källor.</string>
     <string name="settings_github">GitHub – källkod och utgåvor</string>
     <string name="settings_place_sources">Ortnamn</string>
-    <string name="settings_place_sources_sub">Adresser: Lantmäteriverket. Kommuner och postnummerområden: Statistikcentralen (Paavo), CC BY 4.0; postnummerområdenas namn har förkortats.</string>
+    <string name="settings_place_sources_sub">Lantmäteriverkets geokodningstjänst använder byggnadsadresser från Finlands miljöcentrals Ryhti-system och ortnamn från ortnamnsregistret (CC BY 4.0). Kommunerna och postnummerområdena kommer från Statistikcentralen (Paavo, CC BY 4.0). Postnummerområdenas namn har förkortats.</string>
     <string name="settings_no_browser">Ingen webbläsare hittades</string>
     <string name="settings_update_allow_unknown_sources">Tillåt först installation från okända källor och försök sedan igen.</string>
     <string name="settings_update_opening_installer">Öppnar installationen…</string>

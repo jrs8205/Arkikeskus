@@ -12,8 +12,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
 
 @Database(
     entities = {WeatherSample.class, DailyStat.class, RuuviSampleEntity.class, DailyStepsEntity.class,
-                WorkoutEntity.class, WorkoutPointEntity.class, WorkoutSplitEntity.class, TripEntity.class},
-    version = 9,
+                WorkoutEntity.class, WorkoutPointEntity.class, WorkoutSplitEntity.class, TripEntity.class,
+                TripPointEntity.class, TripStopEntity.class, TripRouteState.class, TripPlaceEntity.class},
+    version = 11,
     autoMigrations = {
         @AutoMigration(from = 2, to = 3)
     },
@@ -110,6 +111,30 @@ public abstract class FsClockDb extends RoomDatabase {
         }
     };
 
+    public abstract TripRouteDao tripRouteDao();
+
+    static final Migration MIGRATION_9_10 = new Migration(9, 10) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS trip_points (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, tripId TEXT NOT NULL, segment INTEGER NOT NULL, runMs INTEGER NOT NULL, wallMs INTEGER NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL, speed REAL NOT NULL, eligible INTEGER NOT NULL, moving INTEGER NOT NULL, compacted INTEGER NOT NULL, leadMs INTEGER NOT NULL, tailMs INTEGER NOT NULL)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_trip_points_tripId ON trip_points(tripId)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS trip_stops (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, tripId TEXT NOT NULL, number INTEGER NOT NULL, kind TEXT NOT NULL, startMs INTEGER NOT NULL, endMs INTEGER NOT NULL, durationMs INTEGER NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_trip_stops_tripId ON trip_stops(tripId)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS trip_route_state (tripId TEXT NOT NULL PRIMARY KEY, deleted INTEGER NOT NULL, needsFinish INTEGER NOT NULL, notified INTEGER NOT NULL)");
+        }
+    };
+
+    static final Migration MIGRATION_10_11 = new Migration(10, 11) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS trip_places (tripId TEXT NOT NULL, "
+                    + "latE6 INTEGER NOT NULL, lonE6 INTEGER NOT NULL, displayName TEXT NOT NULL, "
+                    + "source TEXT NOT NULL, fetchedAtMs INTEGER NOT NULL, "
+                    + "PRIMARY KEY(tripId, latE6, lonE6), "
+                    + "FOREIGN KEY(tripId) REFERENCES trip_route_state(tripId) ON DELETE CASCADE)");
+        }
+    };
+
     private static volatile FsClockDb instance;
 
     public static FsClockDb get(Context context) {
@@ -121,7 +146,7 @@ public abstract class FsClockDb extends RoomDatabase {
                         FsClockDb.class,
                         "fsclock.db"
                     ).addMigrations(MIGRATION_1_2, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
-                            MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9).build();
+                            MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11).build();
                 }
             }
         }

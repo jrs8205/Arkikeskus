@@ -36,9 +36,14 @@ internal class AutoTripPrefs(private val context: Context) {
         TripTrackingService.onCarSettingChanged()
     }
 
-    fun select(address: String, value: Boolean) {
+    fun selectedNames(): Map<String, String> = selected.mapNotNull { address ->
+        prefs.getString("car_name_$address", null)?.let { address to it }
+    }.toMap()
+
+    fun select(address: String, value: Boolean, name: String? = null) {
         val next = if (value) selected + address else selected - address
         prefs.edit {
+            if (!value) remove("car_name_$address") else if (name != null) putString("car_name_$address", name)
             putStringSet("car_selected", next)
             putStringSet("car_connected", selectedLinks(connected, next))
         }
@@ -81,14 +86,20 @@ internal fun hasCarPermission(context: Context, permission: String) =
 internal fun canReadCars(context: Context) = Build.VERSION.SDK_INT < 31 ||
     hasCarPermission(context, Manifest.permission.BLUETOOTH_CONNECT)
 
+internal enum class PairingIssue { PERMISSION, OFF, NO_ADAPTER, UNKNOWN }
+internal data class CarPairing(val cars: Map<String, String> = emptyMap(), val issue: PairingIssue? = null)
+
 @SuppressLint("MissingPermission")
-internal fun pairedCars(context: Context): Map<String, String>? {
-    if (!canReadCars(context)) return null
+internal fun pairedCars(context: Context): CarPairing {
+    if (!canReadCars(context)) return CarPairing(issue = PairingIssue.PERMISSION)
     return try {
         val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
-        if (adapter == null || !adapter.isEnabled) return null
-        adapter.bondedDevices.orEmpty().associate { it.address to (it.name?.takeIf(String::isNotBlank) ?: it.address) }
-    } catch (_: SecurityException) { null }
+            ?: return CarPairing(issue = PairingIssue.NO_ADAPTER)
+        if (!adapter.isEnabled) return CarPairing(issue = PairingIssue.OFF)
+        CarPairing(adapter.bondedDevices.orEmpty().associate { it.address to (it.name?.takeIf(String::isNotBlank) ?: it.address) })
+    } catch (_: SecurityException) {
+        CarPairing(issue = if (canReadCars(context)) PairingIssue.UNKNOWN else PairingIssue.PERMISSION)
+    }
 }
 
 class CarBluetoothReceiver : BroadcastReceiver() {

@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.view.View
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -25,7 +26,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,7 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -79,7 +79,7 @@ private fun FragmentHostSection(
     onShown: (Fragment) -> Unit = {},
     onHidden: (Fragment) -> Unit = {},
 ) {
-    val activity = LocalContext.current as FragmentActivity
+    val activity = LocalActivity.current as FragmentActivity
     val containerId = rememberSaveable { View.generateViewId() }
     AndroidView(
         modifier = Modifier.fillMaxSize(),
@@ -147,6 +147,7 @@ private enum class PermissionNeed(@StringRes val label: Int, val permissions: Ar
 @Composable
 internal fun DeviceInfoSection() {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var tick by remember { mutableStateOf(0) }
     val permLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
@@ -160,23 +161,23 @@ internal fun DeviceInfoSection() {
     LaunchedEffect(tick) {
         blocks = withContext(Dispatchers.IO) {
             listOf(
-                DeviceBlock(context.getString(R.string.home_device_battery), DeviceInfoReaders.battery(context).toString(), null),
+                DeviceBlock(resources.getString(R.string.home_device_battery), DeviceInfoReaders.battery(context).toString(), null),
                 DeviceBlock(
                     "WiFi", DeviceInfoReaders.wifi(context).toString(),
                     if (hasLocation) null else PermissionNeed.LOCATION,
                 ),
                 DeviceBlock(
-                    context.getString(R.string.home_device_cellular), DeviceInfoReaders.cellular(context).toString(),
+                    resources.getString(R.string.home_device_cellular), DeviceInfoReaders.cellular(context).toString(),
                     if (hasPhone && hasLocation) null else PermissionNeed.PHONE_AND_LOCATION,
                 ),
                 DeviceBlock(
                     "SIM", DeviceInfoReaders.sim(context).toString(),
                     if (hasPhone) null else PermissionNeed.PHONE,
                 ),
-                DeviceBlock(context.getString(R.string.home_device_hardware), DeviceInfoReaders.hardware(context).toString(), null),
-                DeviceBlock(context.getString(R.string.home_device_memory), DeviceInfoReaders.memory(context).toString(), null),
-                DeviceBlock(context.getString(R.string.home_device_display), DeviceInfoReaders.display(context).toString(), null),
-                DeviceBlock(context.getString(R.string.home_title_sensors), DeviceInfoReaders.sensors(context).toString(), null),
+                DeviceBlock(resources.getString(R.string.home_device_hardware), DeviceInfoReaders.hardware(context).toString(), null),
+                DeviceBlock(resources.getString(R.string.home_device_memory), DeviceInfoReaders.memory(context).toString(), null),
+                DeviceBlock(resources.getString(R.string.home_device_display), DeviceInfoReaders.display(context).toString(), null),
+                DeviceBlock(resources.getString(R.string.home_title_sensors), DeviceInfoReaders.sensors(context).toString(), null),
             )
         }
     }
@@ -234,16 +235,17 @@ private fun hasPerm(context: Context, perm: String): Boolean =
 @Composable
 internal fun TrafficSection(kind: TrafficNotice.Kind, title: String) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val repo = remember { TrafficNoticesRepository() }
     val refresh = LocalRefreshTick.current
     // Myös kotipaikan/sijainnin vaihtuessa (rev kasvaa) → referenssikoordinaatit luetaan uudelleen.
     val rev = LocalHomeDataRevision.current
     var notices by remember(kind) { mutableStateOf<List<TrafficNotice>?>(null) }
-    var status by remember(kind) { mutableStateOf(context.getString(R.string.home_traffic_notices_loading)) }
+    var status by remember(kind) { mutableStateOf(resources.getString(R.string.home_traffic_notices_loading)) }
     LaunchedEffect(kind, refresh, rev) {
         val ref = referenceCoordinates(context)
         if (ref == null) {
-            status = context.getString(R.string.home_traffic_notices_need_location)
+            status = resources.getString(R.string.home_traffic_notices_need_location)
             notices = emptyList()
             return@LaunchedEffect
         }
@@ -255,12 +257,12 @@ internal fun TrafficSection(kind: TrafficNotice.Kind, title: String) {
             }
         }
         if (result == null) {
-            status = context.getString(R.string.home_traffic_failed)
+            status = resources.getString(R.string.home_traffic_failed)
             notices = emptyList()
         } else {
             notices = result
             // Kerro käyttäjälle täsmälleen mitä näytetään (säde, aikaikkuna, lähde).
-            status = context.getString(
+            status = resources.getString(
                 when (kind) {
                     TrafficNotice.Kind.ROAD_WORK -> R.string.home_traffic_scope_roadworks
                     TrafficNotice.Kind.WEIGHT_RESTRICTION -> R.string.home_traffic_scope_weight
@@ -347,7 +349,7 @@ internal fun referenceCoordinates(context: Context): DoubleArray? {
 
 /** GPS-näkymä: tarkan sijaintiluvan tarkistus ja pyyntö; itse mittaristo on [GpsDashboardScreen]issa. */
 @Composable
-internal fun SpeedometerSection(onBack: () -> Unit, visible: Boolean, bottomBarHidden: Boolean,
+internal fun SpeedometerSection(visible: Boolean,
                                 requestedTrip: String? = null, onTripOpened: () -> Unit = {}) {
     val context = LocalContext.current
     var granted by remember { mutableStateOf(hasPerm(context, Manifest.permission.ACCESS_FINE_LOCATION)) }
@@ -362,7 +364,7 @@ internal fun SpeedometerSection(onBack: () -> Unit, visible: Boolean, bottomBarH
             return
         }
         GpsPage.DASHBOARD -> {
-            GpsDashboardScreen(onBack = onBack, onHistory = { historyOpen = true }, visible = visible)
+            GpsDashboardScreen(onHistory = { historyOpen = true }, visible = visible)
             return
         }
         GpsPage.PERMISSION -> Unit
@@ -370,24 +372,13 @@ internal fun SpeedometerSection(onBack: () -> Unit, visible: Boolean, bottomBarH
     Column(
         modifier = Modifier
             .fillMaxSize()
-            // Sama reunojen väistö kuin mittaristossa: vaakana kameran aukko ei saa peittää nuolta.
+            // Sama reunojen väistö kuin mittaristossa: turvaa sisältö vaakasuunnassa.
             .consumeWindowInsets(WindowInsets.systemBars)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.Start,
     ) {
-        if (bottomBarHidden) {
-            // Vaakana alapalkki on piilossa: paluun pitää näkyä jo ennen sijaintiluvan antamista.
-            Row(Modifier.fillMaxWidth()) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        painterResource(R.drawable.mobile_ic_arrow_back),
-                        contentDescription = stringResource(R.string.common_back),
-                    )
-                }
-            }
-        }
         Text(stringResource(R.string.home_gps_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
         Text(

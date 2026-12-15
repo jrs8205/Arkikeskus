@@ -14,7 +14,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -42,21 +41,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -82,7 +72,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -94,7 +83,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -103,6 +91,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.preference.PreferenceManager
@@ -111,11 +100,16 @@ import kotlinx.coroutines.delay
 import org.jrs82.fsclock.R
 import org.jrs82.fsclock.mobile.AppLocale
 import org.jrs82.fsclock.mobile.ArkiCard
+import org.jrs82.fsclock.mobile.ArkiAssistChip
+import org.jrs82.fsclock.mobile.ArkiFilterChip
+import org.jrs82.fsclock.mobile.map.MapPath
 import org.jrs82.fsclock.mobile.ArkiTheme
 import org.jrs82.fsclock.mobile.GpsSpeedometerView
-import org.jrs82.fsclock.mobile.historyColors
+import org.jrs82.fsclock.mobile.ArkiOutlinedButton
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.foundation.layout.FlowRow
 
-/** Kaikki, mitä näkymät tarvitsevat piirtämiseen: yksi olio, jotta kolme näkymää näyttävät samat luvut. */
+/** Kaikki, mitä näkymät tarvitsevat piirtämiseen: yksi olio, jotta näkymät näyttävät samat luvut. */
 private data class DashboardData(
     val speedKmh: Int?,
     val trip: TripSnapshot,
@@ -125,12 +119,11 @@ private data class DashboardData(
 )
 
 /**
- * GPS-mittaristo: kolme näkymää (Perus, Matka, Täysi) samasta mittauksesta pysty- ja vaaka-asetteluina.
+ * GPS-mittariston näkymät (Perus, Matka, Täysi, Kartta) samasta mittauksesta pysty- ja vaaka-asetteluina.
  * Näkymän avaaminen näyttää vain nopeuden: matka ja sen taustapalvelu käynnistyvät vasta painikkeesta.
- * [onBack] vie etusivulle; nuoli näkyy vaakana, jolloin sovelluksen alapalkki on piilossa.
  */
 @Composable
-internal fun GpsDashboardScreen(onBack: () -> Unit, onHistory: () -> Unit, visible: Boolean = true) {
+internal fun GpsDashboardScreen(onHistory: () -> Unit, visible: Boolean = true) {
     val context = LocalContext.current
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
     var view by remember { mutableStateOf(DashboardPrefs.view(prefs)) }
@@ -284,14 +277,16 @@ internal fun GpsDashboardScreen(onBack: () -> Unit, onHistory: () -> Unit, visib
                 false
             }
             .onFocusChanged { if (it.hasFocus) markInteraction() }
-            .padding(horizontal = 16.dp, vertical = if (landscape) 6.dp else 12.dp),
+            .then(if (view == DashboardView.MAP) Modifier else
+                Modifier.padding(horizontal = 16.dp, vertical = if (landscape) 6.dp else 12.dp)),
     ) {
         AnimatedVisibility(
             visible = headerVisible,
             enter = expandVertically() + fadeIn(),
             exit = shrinkVertically() + fadeOut(),
         ) {
-            Column(Modifier.onFocusChanged { headerFocused = it.hasFocus }) {
+            Column(Modifier.onFocusChanged { headerFocused = it.hasFocus }
+                .then(if (view == DashboardView.MAP) Modifier.padding(horizontal = 16.dp) else Modifier)) {
                 DashboardHeader(
                     landscape = landscape,
                     view = view,
@@ -301,13 +296,13 @@ internal fun GpsDashboardScreen(onBack: () -> Unit, onHistory: () -> Unit, visib
                         keepScreenOn = on
                         prefs.edit().putBoolean(GpsDashboardModel.KEY_KEEP_SCREEN_ON, on).apply()
                     },
-                    onBack = onBack,
                     onHistory = onHistory,
                 )
+                if (view == DashboardView.MAP) TripButtons(trip.phase, onAction)
                 Spacer(Modifier.height(if (landscape) 4.dp else 10.dp))
             }
         }
-        if (trip.waitingForCar) Text(stringResource(R.string.car_waiting))
+        if (trip.waitingForCar) GpsHint(stringResource(R.string.car_waiting))
         val body = Modifier.fillMaxWidth().weight(1f)
         when (view) {
             DashboardView.BASIC ->
@@ -315,6 +310,13 @@ internal fun GpsDashboardScreen(onBack: () -> Unit, onHistory: () -> Unit, visib
                 else BasicPortrait(data, body) { selectView(DashboardView.TRIP) }
             DashboardView.TRIP ->
                 if (landscape) TripLandscape(data, onAction, body) else TripPortrait(data, onAction, body)
+            DashboardView.MAP -> {
+                val points by TripTracker.routes.points.collectAsStateWithLifecycle(initialValue = emptyList())
+                val paths = remember(points) { listOf(MapPath(points)) }
+                val clock = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date())
+                DashboardMapPanel(reading, nowRtMs, trip, data.locale, clock, landscape, body, paths, visible,
+                    TripTracker.routeAnchor)
+            }
             DashboardView.FULL ->
                 if (landscape) FullLandscape(data, onAction, body) else FullPortrait(data, onAction, body)
         }
@@ -330,23 +332,16 @@ private fun DashboardHeader(
     onView: (DashboardView) -> Unit,
     keepScreenOn: Boolean,
     onKeepScreenOn: (Boolean) -> Unit,
-    onBack: () -> Unit,
     onHistory: () -> Unit,
 ) {
     val config = LocalConfiguration.current
-    val singleRow = landscape && config.screenWidthDp >= 360 + (250 * config.fontScale)
+    val singleRow = landscape && config.screenWidthDp >= 480 + (280 * config.fontScale)
     if (singleRow) {
         // Vaakana kaikki yhdellä rivillä, jotta korkeutta säästyy luvuille.
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    painterResource(R.drawable.mobile_ic_arrow_back),
-                    contentDescription = stringResource(R.string.common_back),
-                )
-            }
             Text(
                 stringResource(R.string.home_gps_title),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
             )
@@ -357,28 +352,17 @@ private fun DashboardHeader(
         }
     } else {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            if (landscape) IconButton(onClick = onBack) {
-                Icon(painterResource(R.drawable.mobile_ic_arrow_back), stringResource(R.string.common_back))
-            }
             Text(
                 stringResource(R.string.home_gps_title),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f),
             )
-            if (!landscape) {
-                HistoryButton(onHistory)
-                KeepScreenToggle(keepScreenOn, onKeepScreenOn)
-            }
+            HistoryButton(onHistory)
+            KeepScreenToggle(keepScreenOn, onKeepScreenOn)
         }
         Spacer(Modifier.height(6.dp))
-        if (landscape) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ViewSelector(view, onView, Modifier.weight(1f))
-                HistoryButton(onHistory)
-                KeepScreenToggle(keepScreenOn, onKeepScreenOn)
-            }
-        } else ViewSelector(view, onView, Modifier.fillMaxWidth())
+        ViewSelector(view, onView, Modifier.fillMaxWidth())
     }
 }
 
@@ -389,25 +373,31 @@ private fun HistoryButton(onHistory: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ViewSelector(view: DashboardView, onView: (DashboardView) -> Unit, modifier: Modifier = Modifier) {
+internal fun ViewSelector(view: DashboardView, onView: (DashboardView) -> Unit, modifier: Modifier = Modifier) {
     val options = listOf(
         DashboardView.BASIC to R.string.gps_view_basic,
         DashboardView.TRIP to R.string.gps_view_trip,
         DashboardView.FULL to R.string.gps_view_full,
+        DashboardView.MAP to R.string.gps_view_map,
     )
-    SingleChoiceSegmentedButtonRow(modifier = modifier) {
-        options.forEachIndexed { index, (option, labelRes) ->
-            SegmentedButton(
-                selected = view == option,
-                onClick = { onView(option) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                // Ei valintamerkkiä: se veisi kapealla näytöllä tilan tekstiltä; valinta näkyy väristä
-                // ja ruudunlukijalle valittu-tilasta.
-                icon = { },
-            ) {
-                Text(stringResource(labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    val labels = options.map { stringResource(it.second) }
+    val labelStyle = MaterialTheme.typography.labelLarge
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(modifier) {
+        // Varaa sirujen sisäreunat ja välit ennen yhteisen tekstikoon valintaa.
+        val labelSpace = constraints.maxWidth - with(density) { 32.dp.roundToPx() * 4 + 4.dp.roundToPx() * 3 }
+        val scale = remember(labels, labelStyle, labelSpace, density) {
+            GpsDashboardModel.fitScale(labelSpace, 0.8f) { factor ->
+                labels.sumOf { measurer.measure(it, labelStyle.scaledBy(factor, density), maxLines = 1).size.width }
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            options.forEachIndexed { index, (option, _) ->
+                ArkiFilterChip(selected = view == option, onClick = { onView(option) }, label = {
+                    Text(labels[index], style = labelStyle.scaledBy(scale, density), maxLines = 1, softWrap = false)
+                })
             }
         }
     }
@@ -415,7 +405,7 @@ private fun ViewSelector(view: DashboardView, onView: (DashboardView) -> Unit, m
 
 @Composable
 private fun KeepScreenToggle(checked: Boolean, onChecked: (Boolean) -> Unit) {
-    FilterChip(
+    ArkiFilterChip(
         selected = checked,
         onClick = { onChecked(!checked) },
         label = { Text(stringResource(R.string.gps_keep_screen_on), maxLines = 1) },
@@ -432,12 +422,13 @@ private fun BasicPortrait(data: DashboardData, modifier: Modifier, onOpenTrip: (
     ) {
         Gauge(data.speedKmh, Modifier.widthIn(max = 340.dp).fillMaxWidth().aspectRatio(1f))
         Spacer(Modifier.height(8.dp))
-        Text(
-            (data.speedKmh?.toString() ?: TripFormat.EMPTY) + " km/h",
-            fontSize = 40.sp,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(data.speedKmh?.toString() ?: TripFormat.EMPTY, fontSize = 40.sp, fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.alignByBaseline())
+            Spacer(Modifier.width(4.dp))
+            Text("km/h", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.alignByBaseline())
+        }
         Spacer(Modifier.height(6.dp))
         GpsLine(data)
         TripChip(data, onOpenTrip)
@@ -476,7 +467,7 @@ private fun TripPortrait(data: DashboardData, onAction: (TripAction) -> Unit, mo
             GpsLine(data)
             Spacer(Modifier.height(8.dp))
         }
-        TripButtons(data.trip.phase, onAction, buttonHeight = 48.dp)
+        TripButtons(data.trip.phase, onAction)
     }
 }
 
@@ -494,7 +485,7 @@ private fun TripLandscape(data: DashboardData, onAction: (TripAction) -> Unit, m
                 TripTiles(data)
                 Spacer(Modifier.height(8.dp))
             }
-            TripButtons(data.trip.phase, onAction, buttonHeight = 56.dp)
+            TripButtons(data.trip.phase, onAction)
         }
     }
 }
@@ -504,7 +495,7 @@ private fun TripLandscape(data: DashboardData, onAction: (TripAction) -> Unit, m
 private fun TripTiles(data: DashboardData) {
     val t = data.trip
     val has = t.phase != TripPhase.NONE
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TileRow {
             StatTile(R.string.gps_label_distance, distanceOf(data.trip, data.locale), Modifier.weight(1f))
             StatTile(R.string.gps_label_time, timeOf(has, t.totalMs), Modifier.weight(1f))
@@ -532,7 +523,7 @@ private fun FullPortrait(data: DashboardData, onAction: (TripAction) -> Unit, mo
             GpsCard(data, Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
         }
-        TripButtons(data.trip.phase, onAction, buttonHeight = 48.dp)
+        TripButtons(data.trip.phase, onAction)
     }
 }
 
@@ -550,32 +541,30 @@ private fun FullLandscape(data: DashboardData, onAction: (TripAction) -> Unit, m
                 FullTiles(data.trip, data.locale)
                 Spacer(Modifier.height(8.dp))
             }
-            TripButtons(data.trip.phase, onAction, buttonHeight = 56.dp)
+            TripButtons(data.trip.phase, onAction)
         }
     }
 }
 
-internal enum class TileStyle { DASHBOARD, HISTORY }
-
 /** Täysi-näkymän kaikki luvut: neljä laattaa ja kolme aikalaattaa. */
 @Composable
-internal fun FullTiles(t: TripSnapshot, locale: Locale, style: TileStyle = TileStyle.DASHBOARD) {
+internal fun FullTiles(t: TripSnapshot, locale: Locale) {
     val has = t.phase != TripPhase.NONE
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TileRow {
-            StatTile(R.string.gps_label_distance, distanceOf(t, locale), Modifier.weight(1f), style = style)
-            StatTile(R.string.gps_label_top_speed, topOf(t), Modifier.weight(1f), style = style)
+            StatTile(R.string.gps_label_distance, distanceOf(t, locale), Modifier.weight(1f))
+            StatTile(R.string.gps_label_top_speed, topOf(t), Modifier.weight(1f))
         }
         TileRow {
-            StatTile(R.string.gps_label_avg_total, avgOf(has, t.avgTotalKmh, locale), Modifier.weight(1f), style = style)
-            StatTile(R.string.gps_label_avg_moving, avgOf(has, t.avgMovingKmh, locale), Modifier.weight(1f), style = style)
+            StatTile(R.string.gps_label_avg_total, avgOf(has, t.avgTotalKmh, locale), Modifier.weight(1f))
+            StatTile(R.string.gps_label_avg_moving, avgOf(has, t.avgMovingKmh, locale), Modifier.weight(1f))
         }
         TimeTileRow(
             listOf(
                 R.string.gps_label_total_time to timeOf(has, t.totalMs),
                 R.string.gps_label_moving to timeOf(has, t.movingMs),
                 R.string.gps_label_stopped to timeOf(has, TripFormat.stoppedForDisplay(t.totalMs, t.movingMs)),
-            ), style = style,
+            ),
         )
     }
 }
@@ -598,9 +587,14 @@ private fun topOf(t: TripSnapshot): Quantity =
 
 @Composable
 private fun Gauge(speedKmh: Int?, modifier: Modifier) {
+    val scheme = MaterialTheme.colorScheme
     AndroidView(
         factory = { GpsSpeedometerView(it) },
-        update = { it.setSpeedKmh(speedKmh?.toFloat() ?: 0f) },
+        update = { gauge ->
+            gauge.setPalette(scheme.onSurface.toArgb(), scheme.onSurfaceVariant.toArgb(), scheme.primary.toArgb(),
+                scheme.outlineVariant.toArgb(), scheme.surfaceContainer.toArgb())
+            gauge.setSpeedKmh(speedKmh?.toFloat() ?: 0f)
+        },
         modifier = modifier,
     )
 }
@@ -638,8 +632,8 @@ private fun BigSpeed(speedKmh: Int?, modifier: Modifier) {
     }
 }
 
-private val TILE_GAP = 8.dp
-private val TILE_PADDING_H = 12.dp
+private val TILE_GAP = 12.dp
+private val TILE_PADDING_H = 14.dp
 
 @Composable
 private fun TileRow(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
@@ -651,13 +645,13 @@ private fun TileRow(content: @Composable androidx.compose.foundation.layout.RowS
  * pysyy tasaisena: pitkä sana ei katkea kesken (iso fontti) eikä pitkä aika leikkaudu (yli 100 h).
  */
 @Composable
-private fun TimeTileRow(tiles: List<Pair<Int, Quantity>>, style: TileStyle) {
-    val labelStyle = MaterialTheme.typography.labelMedium
+private fun TimeTileRow(tiles: List<Pair<Int, Quantity>>) {
+    val labelStyle = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
     val valueStyle = tileValueStyle()
     val unitStyle = MaterialTheme.typography.labelLarge
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val labels = tiles.map { stringResource(it.first) }
+    val labels = tiles.map { stringResource(it.first).uppercase(AppLocale.current(LocalContext.current)) }
     val quantities = tiles.map { it.second }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // Yhden laatan sisäleveys: rivin leveys ilman välejä jaettuna laatoille, miinus laatan reunukset.
@@ -679,7 +673,7 @@ private fun TimeTileRow(tiles: List<Pair<Int, Quantity>>, style: TileStyle) {
         }
         TileRow {
             tiles.forEach { (labelRes, quantity) ->
-                StatTile(labelRes, quantity, Modifier.weight(1f), labelScale, valueScale, style)
+                StatTile(labelRes, quantity, Modifier.weight(1f), labelScale, valueScale)
             }
         }
     }
@@ -692,22 +686,13 @@ private fun StatTile(
     modifier: Modifier = Modifier,
     labelScale: Float = 1f,
     valueScale: Float = 1f,
-    style: TileStyle = TileStyle.DASHBOARD,
 ) {
-    val history = if (style == TileStyle.HISTORY) historyColors() else null
-    val shape = RoundedCornerShape(if (history != null) 18.dp else 16.dp)
-    ArkiCard(
-        modifier = if (history != null) modifier.border(1.dp, history.border, shape) else modifier,
-        shape = shape,
-        colors = CardDefaults.cardColors(containerColor = history?.card ?: MaterialTheme.colorScheme.surfaceContainer),
-    ) {
-        Column(Modifier.padding(horizontal = TILE_PADDING_H, vertical = 8.dp)) {
+    ArkiCard(modifier) {
+        Column(Modifier.padding(TILE_PADDING_H)) {
             Text(
-                stringResource(labelRes),
-                style = MaterialTheme.typography.labelMedium.scaledBy(labelScale, LocalDensity.current),
+                stringResource(labelRes).uppercase(AppLocale.current(LocalContext.current)),
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold).scaledBy(labelScale, LocalDensity.current),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = if (style == TileStyle.HISTORY) Int.MAX_VALUE else 2,
-                overflow = TextOverflow.Ellipsis,
             )
             QuantityLine(quantity, valueScale)
         }
@@ -857,8 +842,8 @@ private fun GpsCard(data: DashboardData, modifier: Modifier) {
     // Tarkkuusrivit näkyvät tuoreesta mittauksesta riippumatta siitä, antoiko vastaanotin nopeuden: muuten
     // rivit katoaisivat ja palaisivat, kun nopeus tulee vain osassa mittauksista.
     val fresh = GpsReadout.hasFreshFix(data.reading, data.nowRtMs)
-    ArkiCard(modifier = modifier, shape = RoundedCornerShape(16.dp)) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+    ArkiCard(modifier) {
+        Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 QualityDot(data)
                 Spacer(Modifier.width(6.dp))
@@ -899,28 +884,21 @@ private fun TripChip(data: DashboardData, onOpenTrip: () -> Unit) {
     val distance = TripFormat.distance(data.trip.distanceM, data.locale).toString()
     val textRes = if (phase == TripPhase.RUNNING) R.string.gps_chip_running else R.string.gps_chip_paused
     Spacer(Modifier.height(6.dp))
-    AssistChip(onClick = onOpenTrip, label = { Text(stringResource(textRes, distance), maxLines = 1) })
+    ArkiAssistChip(onClick = onOpenTrip, label = { Text(stringResource(textRes, distance), maxLines = 1) })
 }
 
 /** Painikkeet matkan tilan mukaan. Pääpainikkeet rinnakkain, lisätoiminto niiden alla. */
 @Composable
-private fun TripButtons(phase: TripPhase, onAction: (TripAction) -> Unit, buttonHeight: Dp) {
+private fun TripButtons(phase: TripPhase, onAction: (TripAction) -> Unit) {
     Column(Modifier.fillMaxWidth()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
             for (action in GpsDashboardModel.primaryActions(phase)) {
-                val m = Modifier.weight(1f).heightIn(min = buttonHeight)
+                val m = Modifier.weight(1f).heightIn(min = 52.dp)
                 when (action) {
                     TripAction.START, TripAction.NEW_TRIP ->
                         Button(onClick = { onAction(action) }, modifier = m) { ActionLabel(action) }
-                    TripAction.FINISH ->
-                        FilledTonalButton(
-                            onClick = { onAction(action) },
-                            modifier = m,
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = MaterialTheme.colorScheme.errorContainer,
-                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                            ),
-                        ) { ActionLabel(action) }
+                    TripAction.FINISH, TripAction.RESET ->
+                        ArkiOutlinedButton(onClick = { onAction(action) }, modifier = m) { ActionLabel(action) }
                     else ->
                         FilledTonalButton(onClick = { onAction(action) }, modifier = m) { ActionLabel(action) }
                 }
@@ -929,7 +907,7 @@ private fun TripButtons(phase: TripPhase, onAction: (TripAction) -> Unit, button
         GpsDashboardModel.secondaryAction(phase)?.let { action ->
             TextButton(
                 onClick = { onAction(action) },
-                modifier = Modifier.fillMaxWidth().heightIn(min = buttonHeight),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             ) { ActionLabel(action) }
         }
     }
@@ -946,7 +924,7 @@ private fun ActionLabel(action: TripAction) {
         TripAction.NEW_TRIP -> R.string.gps_action_new_trip
         TripAction.CONTINUE -> R.string.gps_action_continue
     }
-    Text(stringResource(res), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold)
+    Text(stringResource(res), fontWeight = FontWeight.Bold)
 }
 
 private fun granted(context: Context, permission: String): Boolean =

@@ -12,6 +12,8 @@ data class GpsFix(
     val speedMps: Float?,
     val accuracyM: Float?,
     val speedAccuracyMps: Float?,
+    val wallMs: Long? = null,
+    val bearing: Float? = null,
 )
 
 /**

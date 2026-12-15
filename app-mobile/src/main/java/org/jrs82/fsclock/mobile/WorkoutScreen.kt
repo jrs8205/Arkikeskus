@@ -30,17 +30,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -55,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -127,6 +125,7 @@ private fun StartWorkoutView(
     onOpenStats: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var type by remember {
         mutableStateOf(prefs.getInt(KEY_WORKOUT_TYPE, WorkoutEntity.TYPE_WALK))
     }
@@ -178,7 +177,7 @@ private fun StartWorkoutView(
         if (result[Manifest.permission.ACCESS_FINE_LOCATION] != true) {
             pendingStart = false
             android.widget.Toast.makeText(
-                context, context.getString(R.string.workout_need_fine_location),
+                context, resources.getString(R.string.workout_need_fine_location),
                 android.widget.Toast.LENGTH_LONG,
             ).show()
             return@rememberLauncherForActivityResult
@@ -274,7 +273,7 @@ private fun StartWorkoutView(
         )
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
+            ArkiFilterChip(
                 selected = type == WorkoutEntity.TYPE_WALK,
                 onClick = {
                     type = WorkoutEntity.TYPE_WALK
@@ -282,7 +281,7 @@ private fun StartWorkoutView(
                 },
                 label = { Text(stringResource(R.string.workout_type_walk)) },
             )
-            FilterChip(
+            ArkiFilterChip(
                 selected = type == WorkoutEntity.TYPE_BIKE,
                 onClick = {
                     type = WorkoutEntity.TYPE_BIKE
@@ -393,9 +392,9 @@ private fun StartWorkoutView(
                             context,
                             when {
                                 tooLarge != null -> tooLarge
-                                res == null -> context.getString(R.string.workout_import_none)
-                                res.alreadyExists -> context.getString(R.string.workout_import_exists, res.name)
-                                else -> context.getString(R.string.workout_import_done, res.name)
+                                res == null -> resources.getString(R.string.workout_import_none)
+                                res.alreadyExists -> resources.getString(R.string.workout_import_exists, res.name)
+                                else -> resources.getString(R.string.workout_import_done, res.name)
                             },
                             android.widget.Toast.LENGTH_LONG,
                         ).show()
@@ -441,12 +440,12 @@ private fun WorkoutStatsView() {
         Spacer(Modifier.height(12.dp))
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
+            ArkiFilterChip(
                 selected = !byMonth,
                 onClick = { byMonth = false },
                 label = { Text(stringResource(R.string.workout_stats_weeks)) },
             )
-            FilterChip(
+            ArkiFilterChip(
                 selected = byMonth,
                 onClick = { byMonth = true },
                 label = { Text(stringResource(R.string.workout_stats_months)) },
@@ -461,7 +460,7 @@ private fun WorkoutStatsView() {
                     .fillMaxWidth()
                     .padding(top = 24.dp),
                 contentAlignment = Alignment.Center,
-            ) { CircularProgressIndicator() }
+            ) { ArkiProgressIndicator() }
             list.isEmpty() -> Text(
                 stringResource(R.string.workout_stats_empty),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -636,7 +635,7 @@ private fun CountdownOverlay(seconds: Int, ready: Boolean, gotFix: Boolean, onCa
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(28.dp))
-        OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) }
+        ArkiOutlinedButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) }
     }
 }
 
@@ -761,7 +760,7 @@ private fun ActiveWorkoutView(state: WorkoutTracker.UiState) {
                     modifier = Modifier.weight(1f).height(52.dp),
                 ) { Text(stringResource(R.string.workout_action_pause)) }
             }
-            OutlinedButton(
+            ArkiOutlinedButton(
                 onClick = { confirmStop = true },
                 modifier = Modifier.weight(1f).height(52.dp),
             ) { Text(stringResource(R.string.workout_action_stop)) }
@@ -769,7 +768,7 @@ private fun ActiveWorkoutView(state: WorkoutTracker.UiState) {
     }
 
     if (confirmStop) {
-        AlertDialog(
+        ArkiAlertDialog(
             onDismissRequest = { confirmStop = false },
             title = { Text(stringResource(R.string.workout_stop_confirm_title)) },
             text = { Text(stringResource(R.string.workout_stop_confirm_text)) },
@@ -791,6 +790,7 @@ private fun ActiveWorkoutView(state: WorkoutTracker.UiState) {
 @Composable
 private fun WorkoutSummaryView(workoutId: Long, autoStopped: Boolean, onClose: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val loc = AppLocale.current(context)
     var workout by remember(workoutId) { mutableStateOf<WorkoutEntity?>(null) }
     var points by remember(workoutId) {
@@ -953,14 +953,14 @@ private fun WorkoutSummaryView(workoutId: Long, autoStopped: Boolean, onClose: (
         }
         Spacer(Modifier.height(16.dp))
         if (w != null && points.size >= 2) {
-            OutlinedButton(
+            ArkiOutlinedButton(
                 onClick = { shareDialog = true },
                 modifier = Modifier.fillMaxWidth().height(52.dp),
             ) { Text(stringResource(R.string.workout_share_button)) }
             Spacer(Modifier.height(12.dp))
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(
+            ArkiOutlinedButton(
                 onClick = { confirmDelete = true },
                 modifier = Modifier.weight(1f).height(52.dp),
             ) { Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) }
@@ -971,7 +971,7 @@ private fun WorkoutSummaryView(workoutId: Long, autoStopped: Boolean, onClose: (
     }
 
     if (confirmDelete) {
-        AlertDialog(
+        ArkiAlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text(stringResource(R.string.workout_delete_title)) },
             text = { Text(stringResource(R.string.workout_delete_text)) },
@@ -1002,7 +1002,7 @@ private fun WorkoutSummaryView(workoutId: Long, autoStopped: Boolean, onClose: (
 
     if (renameDialog && w != null) {
         var nameInput by remember { mutableStateOf(workoutName ?: "") }
-        AlertDialog(
+        ArkiAlertDialog(
             onDismissRequest = { renameDialog = false },
             title = { Text(stringResource(R.string.workout_rename)) },
             text = {
@@ -1037,7 +1037,7 @@ private fun WorkoutSummaryView(workoutId: Long, autoStopped: Boolean, onClose: (
         // Jakotiedoston nimi: lenkin nimi + päivämäärä, kielletyt merkit siivottuna.
         // Päivämäärä konemuodossa (ISO), jotta tiedostot lajittuvat kielestä riippumatta.
         val displayName = workoutDisplayName(context, w)
-        val fileBase = ShareFiles.sanitizeFileName(displayName, context.getString(R.string.workout_file_fallback)) +
+        val fileBase = ShareFiles.sanitizeFileName(displayName, resources.getString(R.string.workout_file_fallback)) +
             " " + SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date(w.startedAtMs))
         val shareTitle = stringResource(R.string.workout_share_title)
         fun shareData(ext: String, mime: String, build: () -> ByteArray) {
@@ -1052,20 +1052,20 @@ private fun WorkoutSummaryView(workoutId: Long, autoStopped: Boolean, onClose: (
                 } catch (e: Exception) {
                     android.util.Log.w("WorkoutShare", "Jako epäonnistui ($ext)", e)
                     android.widget.Toast.makeText(
-                        context, context.getString(R.string.workout_share_failed),
+                        context, resources.getString(R.string.workout_share_failed),
                         android.widget.Toast.LENGTH_LONG).show()
                 } finally {
                     shareBusy = false
                 }
             }
         }
-        AlertDialog(
+        ArkiAlertDialog(
             onDismissRequest = { if (!shareBusy) shareDialog = false },
             title = { Text(shareTitle) },
             text = {
                 if (shareBusy) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(modifier = Modifier.size(28.dp))
+                        ArkiProgressIndicator(modifier = Modifier.size(28.dp))
                         Spacer(Modifier.width(12.dp))
                         Text(stringResource(R.string.workout_share_creating))
                     }
@@ -1091,7 +1091,7 @@ private fun WorkoutSummaryView(workoutId: Long, autoStopped: Boolean, onClose: (
                                     } catch (e: Exception) {
                                         android.util.Log.w("WorkoutShare", "PNG-jako epäonnistui", e)
                                         android.widget.Toast.makeText(
-                                            context, context.getString(R.string.workout_share_failed),
+                                            context, resources.getString(R.string.workout_share_failed),
                                             android.widget.Toast.LENGTH_LONG).show()
                                     } finally {
                                         shareBusy = false
@@ -1118,7 +1118,10 @@ private fun WorkoutSummaryView(workoutId: Long, autoStopped: Boolean, onClose: (
             },
             confirmButton = {},
             dismissButton = {
-                TextButton(enabled = !shareBusy, onClick = { shareDialog = false }) { Text(stringResource(R.string.common_cancel)) }
+                TextButton(enabled = !shareBusy, onClick = { shareDialog = false },
+                    colors = ButtonDefaults.textButtonColors(disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f))) {
+                    Text(stringResource(R.string.common_cancel))
+                }
             },
         )
     }

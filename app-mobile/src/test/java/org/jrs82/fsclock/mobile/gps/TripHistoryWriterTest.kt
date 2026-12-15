@@ -80,7 +80,7 @@ class TripHistoryWriterTest {
 
     @Test fun deleteUndoAndStaleDetailsPreserveTheLastFinish() = runBlocking {
         val rows = mutableMapOf<String, TripEntity>()
-        val dao = object : TripDao() {
+        val dao = object : TripDao({ operation -> operation.call() }) {
             override fun save(entry: TripEntity) { rows[entry.id] = entry }
             override fun insertMissing(entry: TripEntity) = if (rows.putIfAbsent(entry.id, entry) == null) 1L else -1L
             override fun all() = rows.values.toList()
@@ -119,7 +119,7 @@ class TripHistoryWriterTest {
         val acknowledged = CountDownLatch(1)
         val finished = CountDownLatch(1)
         val actualWriter = AtomicReference<Thread>()
-        val dao = object : TripDao() {
+        val dao = object : TripDao({ operation -> operation.call() }) {
             override fun save(entry: TripEntity) {
                 actualWriter.set(Thread.currentThread())
                 started.countDown()

@@ -1,0 +1,109 @@
+{
+"type" : "FeatureCollection",
+"features" : [ {
+"type" : "Feature",
+"properties" : {
+"rakennustunnus" : "1030461766",
+"kiinteistotunnus" : "09100200970006",
+"source" : "addresses",
+"gid" : "nlsfi:addresses#1",
+"distance" : 13.873705398302405,
+"rank" : 1,
+"country" : "Suomi",
+"country_gid" : "whosonfirst:country:85633143",
+"continent" : "Eurooppa",
+"continent_gid" : "whosonfirst:continent:102191581",
+"country_a" : "FIN",
+"label" : "Ateneuminkuja 1 (Helsinki)",
+"municipality" : "091",
+"kuntatunnus" : "091",
+"kuntanimiFin" : "Helsinki",
+"label:kuntatunnus" : "Helsinki",
+"label:municipality" : "Helsinki",
+"kuntanimiSwe" : "Helsingfors",
+"osoite.Osoite.katunimi" : "Ateneuminkuja",
+"osoite.Osoite.katunumero" : "1",
+"osoite.Osoite.jarjestysnumero" : "4",
+"osoite.Osoite.kieli" : "fin",
+"osoite.Osoite.postinumero" : "00100",
+"osoite.Osoite#2.katunimi" : "Kaivokatu",
+"osoite.Osoite#2.katunumero" : "1",
+"osoite.Osoite#2.jarjestysnumero" : "4",
+"osoite.Osoite#2.kieli" : "fin",
+"osoite.Osoite#2.postinumero" : "00100",
+"osoite.Osoite#3.katunimi" : "Keskuskatu",
+"osoite.Osoite#3.katunumero" : "1",
+"osoite.Osoite#3.jarjestysnumero" : "4",
+"osoite.Osoite#3.kieli" : "fin",
+"osoite.Osoite#3.postinumero" : "00100",
+"osoite.Osoite#4.katunimi" : "Mikonkatu",
+"osoite.Osoite#4.katunumero" : "1",
+"osoite.Osoite#4.jarjestysnumero" : "4",
+"osoite.Osoite#4.kieli" : "fin",
+"osoite.Osoite#4.postinumero" : "00100",
+"osoite.Osoite#5.katunimi" : "Ateneumgränden",
+"osoite.Osoite#5.katunumero" : "1",
+"osoite.Osoite#5.jarjestysnumero" : "4",
+"osoite.Osoite#5.kieli" : "swe",
+"osoite.Osoite#5.postinumero" : "00100",
+"osoite.Osoite#6.katunimi" : "Brunnsgatan",
+"osoite.Osoite#6.katunumero" : "1",
+"osoite.Osoite#6.jarjestysnumero" : "4",
+"osoite.Osoite#6.kieli" : "swe",
+"osoite.Osoite#6.postinumero" : "00100",
+"osoite.Osoite#7.katunimi" : "Centralgatan",
+"osoite.Osoite#7.katunumero" : "1",
+"osoite.Osoite#7.jarjestysnumero" : "4",
+"osoite.Osoite#7.kieli" : "swe",
+"osoite.Osoite#7.postinumero" : "00100",
+"osoite.Osoite#8.katunimi" : "Mikaelsgatan",
+"osoite.Osoite#8.katunumero" : "1",
+"osoite.Osoite#8.jarjestysnumero" : "4",
+"osoite.Osoite#8.kieli" : "swe",
+"osoite.Osoite#8.postinumero" : "00100",
+"match_type" : "exact",
+"accuracy" : "point"
+},
+"geometry" : {
+"type" : "Point",
+"coordinates" : [ 24.944038738013532, 60.17015485800751 ]
+}
+} ],
+"geocoding" : {
+"status" : "success",
+"metadata" : [ ],
+"sources" : {
+"addresses" : {
+"status" : "success",
+"duration" : 2,
+"links" : [ ]
+}
+},
+"query" : {
+"limit" : 1,
+"radius" : 100.0,
+"focusPoint" : {
+"type" : "Point",
+"coordinates" : [ 24.9442, 60.17025 ]
+},
+"sources" : "addresses",
+"lang" : "fin",
+"scaleDenominator" : 5000,
+"excludesMaps" : { },
+"crs" : "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
+"requestCrs" : "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
+"searchGeometry" : {
+"type" : "Polygon",
+"coordinates" : [ [ [ 24.946005933794662, 60.17025 ], [ 24.945944398092834, 60.17048270908569 ], [ 24.94576398454373, 60.17069955943176 ], [ 24.945476988032578, 60.170885773045484 ], [ 24.94510296689733, 60.17102865977683 ], [ 24.94466741006025, 60.17111848213118 ], [ 24.9442, 60.17114911886352 ], [ 24.943732589939746, 60.17111848213118 ], [ 24.943297033102667, 60.17102865977683 ], [ 24.94292301196742, 60.170885773045484 ], [ 24.942636015456266, 60.17069955943176 ], [ 24.942455601907163, 60.17048270908569 ], [ 24.942394066205335, 60.17025 ], [ 24.942455601907163, 60.170017290914316 ], [ 24.942636015456266, 60.169800440568245 ], [ 24.94292301196742, 60.16961422695452 ], [ 24.943297033102667, 60.169471340223176 ], [ 24.943732589939746, 60.16938151786883 ], [ 24.9442, 60.16935088113649 ], [ 24.94466741006025, 60.16938151786883 ], [ 24.94510296689733, 60.169471340223176 ], [ 24.945476988032578, 60.16961422695452 ], [ 24.94576398454373, 60.169800440568245 ], [ 24.945944398092834, 60.170017290914316 ], [ 24.946005933794662, 60.17025 ] ] ]
+}
+},
+"version" : "2",
+"attribution" : "https://www.maanmittauslaitos.fi/en/opendata-licence-cc40",
+"engine" : {
+"name" : "maanmittauslaitos.fi/geocoding",
+"author" : "National Land Survey of Finland",
+"version" : "2"
+},
+"timestamp" : 1797268045005
+}
+}

@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -36,6 +35,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.LocalTextStyle
@@ -61,8 +61,8 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.preference.PreferenceManager
 import kotlinx.coroutines.delay
@@ -200,6 +201,7 @@ internal suspend fun maybeRefreshWidgetLocationPassive(context: Context): Boolea
 @Composable
 private fun UpdateBanner(info: AppUpdater.ReleaseInfo, onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var status by remember { mutableStateOf<String?>(null) }
     var showNotes by remember { mutableStateOf(false) }
     // GitHubin julkaisuteksti on markdownia ja voi sisältää kieliosiot; dialogi näyttää sovelluksen
@@ -207,7 +209,7 @@ private fun UpdateBanner(info: AppUpdater.ReleaseInfo, onDismiss: () -> Unit) {
     val language = AppLocale.language(context)
     val notes = remember(info.notes, language) { AppUpdater.localizedNotes(info.notes, language) }
     if (showNotes) {
-        AlertDialog(
+        ArkiAlertDialog(
             onDismissRequest = { showNotes = false },
             title = { Text(stringResource(R.string.main_update_whats_new_title, info.versionName)) },
             text = {
@@ -248,7 +250,7 @@ private fun UpdateBanner(info: AppUpdater.ReleaseInfo, onDismiss: () -> Unit) {
                 TextButton(onClick = {
                     val url = info.apkUrl
                     if (url != null) {
-                        status = context.getString(R.string.main_update_downloading)
+                        status = resources.getString(R.string.main_update_downloading)
                         AppUpdater.downloadAndInstall(context, url) { status = it }
                     } else {
                         // Releasella ei APK-liitettä → avaa julkaisusivu selaimeen.
@@ -470,6 +472,7 @@ fun ComposeMainScreen(
         settingsOpen = settingsOpen,
     )
     Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
                 // Kiinteä alapalkki (HSL Reittiopas -tyyli): kolme ikonia tekstilappuineen.
                 // Koti (vasen) korostuu kun ollaan etusivulla; Päivitä (keski) hakee datan
@@ -483,7 +486,11 @@ fun ComposeMainScreen(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
                     windowInsets = WindowInsets(0, 0, 0, 0),
                 ) {
+                    // 24 dp:n kuvakkeen valintatausta säilyy 64 dp:n levyisenä.
+                    val navIcon = Modifier.padding(horizontal = 4.dp)
+                    val navColors = NavigationBarItemDefaults.colors(selectedTextColor = MaterialTheme.colorScheme.onSurface)
                     NavigationBarItem(
+                        colors = navColors,
                         // Korostus vain kun etusivu on AIDOSTI näkyvissä — ei valikon/asetusten alla
                         // (muuten Koti + Valikko palaisivat yhtä aikaa).
                         selected = section == HomeSection.HOME && !menuOpen && !settingsOpen,
@@ -494,11 +501,12 @@ fun ComposeMainScreen(
                             settingsOpen = false
                         },
                         icon = {
-                            Icon(painterResource(R.drawable.ic_home_24), contentDescription = stringResource(R.string.main_section_home))
+                            Icon(painterResource(R.drawable.ic_home_24), contentDescription = stringResource(R.string.main_section_home), modifier = navIcon)
                         },
                         label = { NavLabel(stringResource(R.string.main_nav_home)) },
                     )
                     NavigationBarItem(
+                        colors = navColors,
                         selected = false,
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -517,12 +525,13 @@ fun ComposeMainScreen(
                             Icon(
                                 painterResource(R.drawable.mobile_ic_refresh_24),
                                 contentDescription = stringResource(R.string.common_refresh),
-                                modifier = Modifier.rotate(refreshRotation.value),
+                                modifier = navIcon.rotate(refreshRotation.value),
                             )
                         },
                         label = { NavLabel(stringResource(R.string.common_refresh)) },
                     )
                     NavigationBarItem(
+                        colors = navColors,
                         selected = menuOpen,
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -530,7 +539,7 @@ fun ComposeMainScreen(
                             settingsOpen = false
                         },
                         icon = {
-                            Icon(painterResource(R.drawable.mobile_ic_menu_24), contentDescription = stringResource(R.string.main_menu))
+                            Icon(painterResource(R.drawable.mobile_ic_menu_24), contentDescription = stringResource(R.string.main_menu), modifier = navIcon)
                         },
                         label = { NavLabel(stringResource(R.string.main_menu)) },
                     )
@@ -538,6 +547,7 @@ fun ComposeMainScreen(
                     // Avautuu overlayna kuten valikko (aina keskussivulle); alasivulla napautus tekee
                     // pop-to-rootin (keskussivulle); keskussivulla napautus sulkee.
                     NavigationBarItem(
+                        colors = navColors,
                         selected = settingsOpen,
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -552,7 +562,7 @@ fun ComposeMainScreen(
                             }
                         },
                         icon = {
-                            Icon(painterResource(R.drawable.mobile_ic_settings_24), contentDescription = stringResource(R.string.common_settings))
+                            Icon(painterResource(R.drawable.mobile_ic_settings_24), contentDescription = stringResource(R.string.common_settings), modifier = navIcon)
                         },
                         label = { NavLabel(stringResource(R.string.common_settings)) },
                     )
@@ -626,9 +636,7 @@ fun ComposeMainScreen(
                     HomeSection.SPEEDOMETER -> SpeedometerSection(
                         requestedTrip = requestedTrip,
                         onTripOpened = { requestedTrip = null },
-                        onBack = { section = HomeSection.HOME },
                         visible = !menuOpen && !settingsOpen,
-                        bottomBarHidden = hideBottomBar,
                     )
                     HomeSection.TRAFFIC_ACCIDENTS -> TrafficSection(TrafficNotice.Kind.ACCIDENT, sectionTitle)
                     HomeSection.TRAFFIC_ROADWORKS -> TrafficSection(TrafficNotice.Kind.ROAD_WORK, sectionTitle)

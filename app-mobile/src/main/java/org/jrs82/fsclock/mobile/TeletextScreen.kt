@@ -45,6 +45,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -206,6 +207,7 @@ private object TeletextClient {
 @Composable
 internal fun TeletextScreen(initialPage: Int, title: String) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val refresh = LocalRefreshTick.current
     var pageNum by rememberSaveable(initialPage) { mutableIntStateOf(initialPage) }
     var subIndex by rememberSaveable(initialPage) { mutableIntStateOf(0) }
@@ -246,7 +248,7 @@ internal fun TeletextScreen(initialPage: Int, title: String) {
         status = null
         val m = withContext(Dispatchers.IO) { TeletextClient.fetchMeta(pageNum) }
         if (m == null) {
-            status = context.getString(R.string.news_teletext_not_found, pageNum)
+            status = resources.getString(R.string.news_teletext_not_found, pageNum)
         } else {
             meta = m
             if (subIndex >= m.subpageCount) subIndex = 0
@@ -255,7 +257,7 @@ internal fun TeletextScreen(initialPage: Int, title: String) {
     LaunchedEffect(meta, subIndex, refresh) {
         val m = meta ?: return@LaunchedEffect
         val bmp = withContext(Dispatchers.IO) { TeletextClient.fetchImage(m.number, subIndex + 1) }
-        if (bmp != null) bitmap = bmp else if (status == null) status = context.getString(R.string.news_teletext_image_failed)
+        if (bmp != null) bitmap = bmp else if (status == null) status = resources.getString(R.string.news_teletext_image_failed)
     }
 
     Column(

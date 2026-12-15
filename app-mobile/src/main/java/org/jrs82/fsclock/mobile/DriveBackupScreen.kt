@@ -16,9 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -32,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -54,6 +53,7 @@ import java.util.Date
 @Composable
 internal fun DriveBackupScreen(onClose: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val locale = AppLocale.current(context)
 
@@ -73,13 +73,13 @@ internal fun DriveBackupScreen(onClose: () -> Unit) {
             email = DriveBackup.accountEmail(context)
             if (email != null) {
                 DriveBackup.applySchedule(context)
-                toast(context, context.getString(R.string.backup_signed_in_as, email))
+                toast(context, resources.getString(R.string.backup_signed_in_as, email))
             } else {
-                toast(context, context.getString(R.string.backup_drive_access_denied))
+                toast(context, resources.getString(R.string.backup_drive_access_denied))
             }
         } catch (e: ApiException) {
             if (e.statusCode != 12501) { // 12501 = SIGN_IN_CANCELLED (kayttaja perui — ei virheilmoitusta)
-                toast(context, context.getString(R.string.backup_sign_in_failed, e.statusCode))
+                toast(context, resources.getString(R.string.backup_sign_in_failed, e.statusCode))
             }
         }
     }
@@ -96,10 +96,10 @@ internal fun DriveBackupScreen(onClose: () -> Unit) {
             busy = null
             res.onSuccess { info ->
                 lastInfo = info
-                toast(context, context.getString(R.string.backup_saved_drive, formatBackupSize(context, info.bytes)))
+                toast(context, resources.getString(R.string.backup_saved_drive, formatBackupSize(context, info.bytes)))
             }.onFailure { e ->
                 DriveBackup.recordError(context, e)
-                toast(context, context.getString(R.string.backup_failed_reason, e.message ?: e.javaClass.simpleName))
+                toast(context, resources.getString(R.string.backup_failed_reason, e.message ?: e.javaClass.simpleName))
             }
         }
     }
@@ -107,7 +107,7 @@ internal fun DriveBackupScreen(onClose: () -> Unit) {
     fun doRestore() {
         if (busy != null) return
         if (WorkoutTracker.state.value.phase != WorkoutTracker.Phase.IDLE) {
-            toast(context, context.getString(R.string.backup_stop_workout_first))
+            toast(context, resources.getString(R.string.backup_stop_workout_first))
             return
         }
         busy = "restore"
@@ -116,7 +116,7 @@ internal fun DriveBackupScreen(onClose: () -> Unit) {
             busy = null
             res.onSuccess { restoreDone = it }
                 .onFailure { e ->
-                    toast(context, context.getString(R.string.backup_restore_failed_reason, e.displayMessage(context)))
+                    toast(context, resources.getString(R.string.backup_restore_failed_reason, e.displayMessage(context)))
                 }
         }
     }
@@ -125,7 +125,7 @@ internal fun DriveBackupScreen(onClose: () -> Unit) {
         DriveBackup.signInClient(context).signOut().addOnCompleteListener {
             email = null
             DriveBackup.applySchedule(context)
-            toast(context, context.getString(R.string.backup_signed_out))
+            toast(context, resources.getString(R.string.backup_signed_out))
         }
     }
 
@@ -179,10 +179,11 @@ internal fun DriveBackupScreen(onClose: () -> Unit) {
             Button(
                 onClick = { doBackup() },
                 enabled = busy == null,
+                colors = arkiButtonColors(),
                 modifier = Modifier.fillMaxWidth().height(56.dp),
             ) {
                 if (busy == "backup") {
-                    CircularProgressIndicator(
+                    ArkiProgressIndicator(
                         modifier = Modifier.height(22.dp),
                         strokeWidth = 2.dp,
                         color = MaterialTheme.colorScheme.onPrimary,
@@ -226,7 +227,7 @@ internal fun DriveBackupScreen(onClose: () -> Unit) {
             DriveBackup.FREQ_DAILY, DriveBackup.FREQ_WEEKLY, DriveBackup.FREQ_MONTHLY,
             DriveBackup.FREQ_MANUAL, DriveBackup.FREQ_OFF,
         )
-        AlertDialog(
+        ArkiAlertDialog(
             onDismissRequest = { freqDialog = false },
             title = { Text(stringResource(R.string.backup_auto)) },
             text = {
@@ -256,7 +257,7 @@ internal fun DriveBackupScreen(onClose: () -> Unit) {
 
     // ---- Palautuksen vahvistus ----
     if (restoreConfirm) {
-        AlertDialog(
+        ArkiAlertDialog(
             onDismissRequest = { restoreConfirm = false },
             title = { Text(stringResource(R.string.backup_restore)) },
             text = { Text(stringResource(R.string.backup_restore_confirm)) },
@@ -274,7 +275,7 @@ internal fun DriveBackupScreen(onClose: () -> Unit) {
 
     // ---- Palautus valmis → uudelleenkäynnistys ----
     restoreDone?.let { res ->
-        AlertDialog(
+        ArkiAlertDialog(
             onDismissRequest = { },
             title = { Text(stringResource(R.string.backup_restored_title)) },
             text = { Text(restoreSummaryText(res, R.string.backup_restart_note)) },

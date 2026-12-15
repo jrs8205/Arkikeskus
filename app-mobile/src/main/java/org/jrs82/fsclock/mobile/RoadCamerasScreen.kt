@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.colorResource
@@ -80,6 +80,7 @@ private class CamImage(val presetId: String, val title: String)
 @Composable
 internal fun RoadCamerasScreen() {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val mapView = rememberMapViewWithLifecycle()
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -149,11 +150,11 @@ internal fun RoadCamerasScreen() {
         if (!ready.isNullOrEmpty()) {
             stations = ready
         } else {
-            status = context.getString(R.string.cameras_loading_all)
+            status = resources.getString(R.string.cameras_loading_all)
         }
         WeathercamRepository.get().load(context, false) { result, error ->
             if (result.isNullOrEmpty()) {
-                status = context.getString(
+                status = resources.getString(
                     if (error != null) R.string.cameras_load_failed else R.string.cameras_none,
                 )
             } else {
@@ -179,7 +180,7 @@ internal fun RoadCamerasScreen() {
             FeatureCollection.fromFeatures(feats)
         }
         src.setGeoJson(fc)
-        status = context.getString(R.string.cameras_loaded)
+        status = resources.getString(R.string.cameras_loaded)
         statusAutoHide++
     }
 
@@ -339,7 +340,7 @@ private fun CameraImageOverlay(img: CamImage, onClose: () -> Unit) {
                         .height(200.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator()
+                    ArkiProgressIndicator()
                 }
             }
             Text(

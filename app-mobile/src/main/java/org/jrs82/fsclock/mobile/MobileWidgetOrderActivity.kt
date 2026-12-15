@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -285,7 +284,8 @@ private fun WidgetOrderRow(
     // Piilotettu rivi himmenee (paitsi raahattaessa, jolloin se on selvästi nostettu).
     val contentAlpha = if (row.visible || dragging) 1f else 0.55f
 
-    Card(
+    ArkiCard(
+        shape = CardDefaults.shape,
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
@@ -299,7 +299,7 @@ private fun WidgetOrderRow(
                 }
             },
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (dragging) 8.dp else 1.dp),
+        elevation = if (dragging) 8.dp else 1.dp,
     ) {
         Row(
             modifier = Modifier

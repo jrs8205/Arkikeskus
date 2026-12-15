@@ -105,9 +105,11 @@ abstract class TripHistoryRenderFixture {
         assertTrue(node.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true)
     }
 
-    protected fun scrollToBottom(view: View) {
+    protected fun scrollToBottom(view: View) = scrollBy(view, 10000f)
+
+    protected fun scrollBy(view: View, dy: Float) {
         val scroller = awaitNode(view, "scroll") { it.config.contains(SemanticsActions.ScrollBy) }
-        assertTrue(scroller.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 10000f))
+        assertTrue(scroller.config[SemanticsActions.ScrollBy].action!!.invoke(0f, dy))
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
     }
 
@@ -168,7 +170,7 @@ class TripHistoryRenderTest : TripHistoryRenderFixture() {
             val request = androidx.compose.runtime.mutableStateOf<String?>(single.id)
             activity.setContent {
                 MaterialTheme {
-                    org.jrs82.fsclock.mobile.SpeedometerSection({}, visible = true, bottomBarHidden = false,
+                    org.jrs82.fsclock.mobile.SpeedometerSection(visible = true,
                         requestedTrip = request.value, onTripOpened = { request.value = null })
                 }
             }
@@ -195,7 +197,7 @@ class TripHistoryRenderTest : TripHistoryRenderFixture() {
                 MaterialTheme {
                     androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) {
                         CarSettingsContent(true, if (populated.value) mapOf("a" to "Golf") else emptyMap(),
-                            if (populated.value) setOf("old") else emptySet(), true,
+                            if (populated.value) setOf("old") else emptySet(), null,
                             listOf(CarPermission.BACKGROUND), { toggled = true }, { address, _ -> picked = address },
                             { requested = true }, {})
                     }
@@ -211,9 +213,10 @@ class TripHistoryRenderTest : TripHistoryRenderFixture() {
             assertEquals(androidx.compose.ui.semantics.Role.Switch, toggle.config[SemanticsProperties.Role])
             click(toggle)
             assertTrue(toggled)
-            scrollToBottom(view)
+            // Tuo Autot-ryhmä näkyviin riippumatta siitä, mitä sivun lopussa on.
+            scrollBy(view, toggle.boundsInRoot.bottom)
             val car = touchTarget("Golf")
-            assertEquals(androidx.compose.ui.semantics.Role.Checkbox, car.config[SemanticsProperties.Role])
+            assertEquals(androidx.compose.ui.semantics.Role.Switch, car.config[SemanticsProperties.Role])
             assertEquals(androidx.compose.ui.state.ToggleableState.Off, car.config[SemanticsProperties.ToggleableState])
             click(car)
             assertEquals("a", picked)
@@ -224,7 +227,6 @@ class TripHistoryRenderTest : TripHistoryRenderFixture() {
             click(touchTarget(activity.getString(R.string.car_permission_background)))
             assertTrue(requested)
             populated.value = false
-            scrollToBottom(view)
             text(view, activity.getString(R.string.car_no_selection))
             text(view, activity.getString(R.string.car_pair))
             draw(view)
@@ -241,7 +243,7 @@ class TripHistoryRenderTest : TripHistoryRenderFixture() {
             val second = described(view, "2 trips")
             assertTrue(first.boundsInRoot.top < second.boundsInRoot.top)
             val buttons = nodes(view).filter { it.config.contains(SemanticsActions.OnClick) }
-            assertEquals(listOf("Back", first.description(), second.description()), buttons.map { it.description() })
+            assertEquals(listOf(first.description(), second.description()), buttons.map { it.description() })
             assertTrue(first.description().contains("From 07:42 to 08:15"))
             assertTrue(second.description().contains("From approximately 07:40 to ${date(activity, day.plusDays(1), true)} 00:25"))
             assertTrue(second.description().contains("2 trips, 2.4 kilometres, 3 minutes"))
@@ -258,14 +260,14 @@ class TripHistoryRenderTest : TripHistoryRenderFixture() {
             text(view, "Delete trip")
             val tripImage = draw(view)
             assertFalse(listImage.sameAs(tripImage))
-            click(described(view, "Back"))
+            activity.onBackPressedDispatcher.onBackPressed()
             text(view, "Trip history")
 
             click(described(view, "2 trips"))
             val dayTitle = "Day · ${multiTitle(activity)}"
             text(view, dayTitle)
             text(view, "2 trips")
-            text(view, "Distance")
+            text(view, "DISTANCE")
             val dayImage = draw(view)
             assertFalse(dayImage.sameAs(listImage))
             assertFalse(dayImage.sameAs(tripImage))
@@ -279,12 +281,11 @@ class TripHistoryRenderTest : TripHistoryRenderFixture() {
                 click(described(view, description))
                 text(view, title)
                 text(view, "Delete trip")
-                if (description == "From 16:10") activity.onBackPressedDispatcher.onBackPressed()
-                else click(described(view, "Back"))
+                activity.onBackPressedDispatcher.onBackPressed()
                 text(view, dayTitle)
                 scrollToBottom(view)
             }
-            click(described(view, "Back"))
+            activity.onBackPressedDispatcher.onBackPressed()
             described(view, "2 trips")
             text(view, "Trip history")
         }
@@ -319,7 +320,7 @@ class TripHistoryRenderTest : TripHistoryRenderFixture() {
                 fresh.onBackPressedDispatcher.onBackPressed()
                 if (viaDay) {
                     text(window, "Day · ${multiTitle(fresh)}")
-                    click(described(window, "Back"))
+                    fresh.onBackPressedDispatcher.onBackPressed()
                 }
                 text(window, "Trip history")
                 described(window, "1 trip")
@@ -436,7 +437,7 @@ class TripHistoryMonthRenderTest : TripHistoryRenderFixture() {
             val format = HistoryFormat(activity, AppLocale.current(activity), zone, LocalDate.now(zone), true)
             assertEquals("Marraskuu 2026", format.month(java.time.YearMonth.from(dates.first())))
             val buttons = nodes(view).filter { it.config.contains(SemanticsActions.OnClick) }
-            assertEquals(3, buttons.size) // Takaisin sekä kaksi päivää
+            assertEquals(2, buttons.size) // Kaksi avattavaa päivää
             for ((date, trip) in dates.zip(trips)) {
                 val expected = listOf(format.date(date, true), format.interval(trip, true), "1 matka",
                     format.spokenQuantity(TripFormat.distance(trip.distanceM, format.locale)),
@@ -475,7 +476,7 @@ class TripHistoryPillRenderTest : TripHistoryRenderFixture() {
                 for (label in listOf(R.string.gps_label_distance, R.string.gps_label_top_speed,
                     R.string.gps_label_avg_total, R.string.gps_label_avg_moving, R.string.gps_label_total_time,
                     R.string.gps_label_moving, R.string.gps_label_stopped)) {
-                    assertTextFits(view, activity.getString(label))
+                    assertTextFits(view, activity.getString(label).uppercase(AppLocale.current(activity)))
                 }
                 scrollToBottom(view)
                 assertEquals(320f, view.width / view.resources.displayMetrics.density, 1f)

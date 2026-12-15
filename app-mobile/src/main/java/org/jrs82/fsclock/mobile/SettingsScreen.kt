@@ -14,6 +14,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,7 +33,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -40,7 +40,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -53,11 +52,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
@@ -67,6 +68,7 @@ import androidx.activity.compose.BackHandler
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.preference.PreferenceManager
 import org.jrs82.fsclock.mobile.widget.ElectricityWidgetRedraw
 import org.jrs82.fsclock.R
@@ -155,6 +157,7 @@ fun SettingsScreen(
     onClose: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
     val repo = remember { RuuviRepository.get(context) }
     val locale = AppLocale.current(context)
@@ -233,19 +236,19 @@ fun SettingsScreen(
                     Handler(Looper.getMainLooper()).post {
                         toast(
                             context,
-                            if (res != null) context.getString(
+                            if (res != null) resources.getString(
                                 R.string.backup_saved_file,
-                                context.resources.getQuantityString(R.plurals.backup_workouts, res.workouts, res.workouts),
-                                context.resources.getQuantityString(R.plurals.backup_settings, res.prefs, res.prefs),
+                                resources.getQuantityString(R.plurals.backup_workouts, res.workouts, res.workouts),
+                                resources.getQuantityString(R.plurals.backup_settings, res.prefs, res.prefs),
                                 formatBackupSize(context, res.bytes.toLong()),
-                                context.resources.getQuantityString(R.plurals.gps_history_count, res.trips, res.trips),
+                                resources.getQuantityString(R.plurals.gps_history_count, res.trips, res.trips),
                             )
-                            else context.getString(R.string.backup_save_failed),
+                            else resources.getString(R.string.backup_save_failed),
                         )
                     }
                 } catch (e: Exception) {
                     Handler(Looper.getMainLooper()).post {
-                        toast(context, context.getString(R.string.backup_failed_reason, e.message ?: e.javaClass.simpleName))
+                        toast(context, resources.getString(R.string.backup_failed_reason, e.message ?: e.javaClass.simpleName))
                     }
                 }
             }.start()
@@ -267,7 +270,7 @@ fun SettingsScreen(
                     }
                 } catch (e: Exception) {
                     Handler(Looper.getMainLooper()).post {
-                        toast(context, context.getString(R.string.backup_restore_failed_reason, e.displayMessage(context)))
+                        toast(context, resources.getString(R.string.backup_restore_failed_reason, e.displayMessage(context)))
                     }
                 }
             }.start()
@@ -650,7 +653,7 @@ fun SettingsScreen(
                 // ============================ Ruuvi-anturit ============================
                 SettingsPage.GPS_CAR -> {
                     SettingsPageTitle(stringResource(R.string.car_settings))
-                    GroupCard { org.jrs82.fsclock.mobile.gps.CarSettings() }
+                    org.jrs82.fsclock.mobile.gps.CarSettings()
                 }
                 SettingsPage.RUUVI -> {
                     SettingsPageTitle(
@@ -753,7 +756,7 @@ fun SettingsScreen(
                         ) {
                             // Päiväys konemuodossa (lajittuu tiedostolistassa), vain etuliite käännetään.
                             backupExportLauncher.launch(
-                                context.getString(
+                                resources.getString(
                                     R.string.backup_file_name,
                                     SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date()),
                                 ),
@@ -783,7 +786,7 @@ fun SettingsScreen(
 
     // ---------- Dialogit ----------
     restoreDone?.let { res ->
-        AlertDialog(
+        ArkiAlertDialog(
             onDismissRequest = { },
             title = { Text(stringResource(R.string.backup_restored_title)) },
             text = { Text(restoreSummaryText(res, R.string.backup_restart_note_full)) },
@@ -981,7 +984,7 @@ private fun RuuviScanDialog(
         }
     }
 
-    AlertDialog(
+    ArkiAlertDialog(
         onDismissRequest = onClose,
         confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.common_close)) } },
         title = { Text(stringResource(R.string.settings_scan_title)) },
@@ -1028,7 +1031,7 @@ private fun RadioDialog(
     onPick: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    ArkiAlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) } },
         title = { Text(title) },
@@ -1074,7 +1077,7 @@ private fun TextFieldDialog(
     onDismiss: () -> Unit,
 ) {
     var text by remember { mutableStateOf(initial) }
-    AlertDialog(
+    ArkiAlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = { onSave(text) }) { Text(stringResource(R.string.common_save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
@@ -1101,7 +1104,7 @@ private fun CustomFeedDialog(
 ) {
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var url by remember { mutableStateOf(existing?.url ?: "") }
-    AlertDialog(
+    ArkiAlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = { onSave(name, url) }) { Text(stringResource(R.string.common_save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
@@ -1157,7 +1160,7 @@ private fun SettingsPageTitle(title: String, description: String? = null) {
 
 /** Pieni harmaa aliotsikko (versaalit). Ilmoitukset-otsikossa pieni kuvake edessä. */
 @Composable
-private fun SubHeader(text: String, leadingIconRes: Int? = null) {
+internal fun SubHeader(text: String, leadingIconRes: Int? = null) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 18.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1173,6 +1176,7 @@ private fun SubHeader(text: String, leadingIconRes: Int? = null) {
         }
         Text(
             text.uppercase(AppLocale.current(LocalContext.current)),
+            modifier = Modifier.semantics { heading() },
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = FontWeight.SemiBold,
@@ -1183,7 +1187,7 @@ private fun SubHeader(text: String, leadingIconRes: Int? = null) {
 
 /** Yksi pyöristetty kortti, jonka sisälle ladotaan tiiviit rivit + [GroupDivider]it (säästää tilaa). */
 @Composable
-private fun GroupCard(content: @Composable ColumnScope.() -> Unit) {
+internal fun GroupCard(content: @Composable ColumnScope.() -> Unit) {
     ArkiCard(modifier = Modifier.fillMaxWidth(), shape = ItemBoxShape, content = content)
 }
 
@@ -1193,7 +1197,7 @@ private fun GroupCard(content: @Composable ColumnScope.() -> Unit) {
  * ETTÄ tummalla teemalla. (outlineVariant on tummassa identtinen surfaceVariantin kanssa → näkymätön.)
  */
 @Composable
-private fun GroupDivider() {
+internal fun GroupDivider() {
     HorizontalDivider(
         thickness = 1.dp,
         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f),
@@ -1220,7 +1224,7 @@ private fun HubRow(
 
 /** Klikattava ryhmärivi (ei omaa korttia). Valinnainen arvoteksti + chevron oikealla. */
 @Composable
-private fun GroupRowClickable(
+internal fun GroupRowClickable(
     title: String,
     subtitle: String? = null,
     leadingIconRes: Int? = null,
@@ -1285,7 +1289,7 @@ private fun GroupRowInfo(title: String, value: String, leadingIconRes: Int? = nu
 
 /** Kytkinrivi ryhmäkortissa (ei omaa korttia). */
 @Composable
-private fun GroupRowSwitch(
+internal fun GroupRowSwitch(
     title: String,
     subtitle: String? = null,
     leadingIconRes: Int? = null,
@@ -1295,7 +1299,7 @@ private fun GroupRowSwitch(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
+            .toggleable(checked, role = Role.Switch, onValueChange = onCheckedChange)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1311,7 +1315,7 @@ private fun GroupRowSwitch(
             }
         }
         Spacer(Modifier.width(12.dp))
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        ArkiSwitch(checked = checked, onCheckedChange = null)
     }
 }
 
@@ -1419,7 +1423,7 @@ internal fun SwitchRow(
                 }
             }
             Spacer(Modifier.width(12.dp))
-            Switch(checked = checked, onCheckedChange = onCheckedChange)
+            ArkiSwitch(checked = checked, onCheckedChange = onCheckedChange)
         }
     }
 }
@@ -1502,6 +1506,12 @@ private fun AboutGroup(context: Context) {
         ) {
             openUrl(context, PostalAreas.SOURCE_URL)
         }
+        GroupDivider()
+        GroupRowClickable(
+            title = stringResource(R.string.gps_map_title),
+            subtitle = stringResource(R.string.gps_map_sources),
+            leadingIconRes = R.drawable.mobile_ic_location_24,
+        ) { openUrl(context, "https://www.openstreetmap.org/copyright") }
     }
 }
 
@@ -1822,7 +1832,7 @@ private fun OwnTransferTimeDialog(
     var start by remember { mutableStateOf(startHour.toString()) }
     var end by remember { mutableStateOf(endHour.toString()) }
     var picked by remember { mutableStateOf(days) }
-    AlertDialog(
+    ArkiAlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(onClick = { onSave(start.trim().toIntOrNull(), end.trim().toIntOrNull(), picked) }) {

@@ -85,4 +85,34 @@
     <string name="car_started">Alkoi automaattisesti</string>
     <string name="car_ended">Päättyi automaattisesti</string>
     <string name="car_paired_unknown">Pariliitoksen tila ei ole saatavilla</string>
+    <string name="car_nearby_explanation">Salli lähellä olevien laitteiden käyttö, niin pariliitetyt autot näkyvät.</string>
+    <string name="car_bluetooth_off">Bluetooth on pois päältä. Kytke se päälle, niin pariliitetyt autot näkyvät.</string>
+    <string name="car_no_adapter">Tässä laitteessa ei ole Bluetooth-sovitinta.</string>
+    <string name="gps_view_map">Kartta</string>
+    <string name="gps_route_stops">Pysähdykset (%1$d)</string>
+    <string name="gps_route_spoken_stop">Pysähdys %1$d, %2$s, %3$s</string>
+    <string name="gps_route_before">Paikallaan ennen lähtöä %1$s</string>
+    <string name="gps_route_after">Paikallaan lopussa %1$s</string>
+    <string name="gps_route_start">Lähtö</string>
+    <string name="gps_route_end">Perillä</string>
+    <string name="gps_route_stop_title">Pysähdys %1$d</string>
+    <string name="gps_route_expand">Suurenna kartta</string>
+    <string name="gps_route_expanded">Suurennettu kartta</string>
+    <string name="gps_route_close">Sulje suurennettu kartta</string>
+    <string name="gps_route_no_stops">Ei pysähdyksiä</string>
+    <string name="gps_route_missing">Tälle matkalle ei ole tallennettu reittiä.</string>
+    <plurals name="gps_route_day">
+        <item quantity="one">Päivän reitit, %1$d pysähdys</item>
+        <item quantity="other">Päivän reitit, %1$d pysähdystä</item>
+    </plurals>
+    <string name="gps_map_approximate">%1$s, sijainti likimääräinen</string>
+    <string name="gps_map_center">Keskitä omaan sijaintiin</string>
+    <string name="gps_map_title">Kartat</string>
+    <string name="gps_show_scale_bar">Näytä mittakaava kartalla</string>
+    <string name="gps_show_scale_bar_help">Näkyy GPS-nopeuden kartalla ja matkahistorian kartoilla.</string>
+    <string name="gps_map_sources">OpenFreeMap, © OpenMapTiles, © OpenStreetMap-tekijät</string>
+    <plurals name="gps_route_description">
+        <item quantity="one">Matkan reitti, %1$d pysähdys</item>
+        <item quantity="other">Matkan reitti, %1$d pysähdystä</item>
+    </plurals>
 </resources>

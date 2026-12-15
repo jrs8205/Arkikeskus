@@ -8,6 +8,14 @@ import org.junit.Test
 
 /** Mittaristonäkymän päätökset: painikkeet tilan mukaan, näkymävalinta, vaaka-asettelu ja alapalkki. */
 class GpsDashboardModelTest {
+    @Test fun mapViewIsFourthOptionAndRemembered() {
+        assertEquals(listOf("BASIC", "TRIP", "FULL", "MAP"), DashboardView.entries.map { it.name })
+        val prefs = org.jrs82.fsclock.mobile.FakeSharedPreferences()
+        prefs.edit().putString(GpsDashboardModel.KEY_VIEW, DashboardView.MAP.name).apply()
+        assertEquals(DashboardView.MAP, DashboardPrefs.view(prefs))
+        assertEquals(DashboardView.BASIC, DashboardView.fromPref("future"))
+    }
+
 
     @Test fun painikkeetTilanMukaan() {
         assertEquals(listOf(TripAction.START), GpsDashboardModel.primaryActions(TripPhase.NONE))

@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,7 +47,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -59,7 +57,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.material3.Slider
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,7 +70,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -86,6 +83,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.FusedLocationProviderClient
@@ -666,7 +664,7 @@ private fun RegionSelectorRow(selected: TransitRegion, onSelect: (TransitRegion)
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         TransitRegion.values().forEach { r ->
-            FilterChip(
+            ArkiFilterChip(
                 selected = r == selected,
                 onClick = { onSelect(r) },
                 label = { Text(stringResource(r.labelRes)) },
@@ -678,6 +676,7 @@ private fun RegionSelectorRow(selected: TransitRegion, onSelect: (TransitRegion)
 @Composable
 internal fun TransitScreen() {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val state = remember { TransitState(context.applicationContext) }
     DisposableEffect(Unit) {
@@ -690,7 +689,7 @@ internal fun TransitScreen() {
         val granted = result[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
             result[Manifest.permission.ACCESS_COARSE_LOCATION] == true
         if (granted) state.refresh()
-        else state.transientStatus = context.getString(R.string.transit_status_location_needed)
+        else state.transientStatus = resources.getString(R.string.transit_status_location_needed)
     }
     state.requestPermission = {
         permLauncher.launch(
@@ -1323,7 +1322,7 @@ private fun TransitFavoriteDialog(d: Departure, state: TransitState, onDismiss: 
     val context = LocalContext.current
     var lineFav by remember { mutableStateOf(TransitFavorites.isLineFav(context, d.routeGtfsId)) }
     var stopFav by remember { mutableStateOf(TransitFavorites.isStopFav(context, d.stopGtfsId)) }
-    AlertDialog(
+    ArkiAlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {},
         dismissButton = {
@@ -1373,6 +1372,7 @@ private fun TransitFavoriteDialog(d: Departure, state: TransitState, onDismiss: 
 @Composable
 private fun TransitReminderDialog(d: Departure, onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     // Ilmoituslupa (Android 13+): myös muistutuksen asettaminen pyytää POST_NOTIFICATIONS jos se puuttuu.
     val notifPerm = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -1382,7 +1382,7 @@ private fun TransitReminderDialog(d: Departure, onDismiss: () -> Unit) {
     var lead by remember { mutableFloatStateOf(minOf(10, maxLead).toFloat()) }
     val leadMin = lead.toInt()
     val remindAtSec = d.departureEpochSec - leadMin * 60L
-    AlertDialog(
+    ArkiAlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(onClick = {
@@ -1400,12 +1400,12 @@ private fun TransitReminderDialog(d: Departure, onDismiss: () -> Unit) {
                 Toast.makeText(
                     context,
                     if (ok) {
-                        context.resources.getQuantityString(
+                        resources.getQuantityString(
                             R.plurals.transit_reminder_set_toast, leadMin, leadMin,
                             TR_CLOCK.format(Date(remindAtSec * 1000L)),
                         )
                     } else {
-                        context.getString(R.string.transit_reminder_too_close)
+                        resources.getString(R.string.transit_reminder_too_close)
                     },
                     Toast.LENGTH_LONG,
                 ).show()
@@ -1434,7 +1434,7 @@ private fun TransitReminderDialog(d: Departure, onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Slider(
+                ReminderSlider(
                     value = lead,
                     onValueChange = { lead = it },
                     valueRange = 1f..maxLead.toFloat(),
@@ -1495,7 +1495,7 @@ private fun TransitAlertRow(a: TransitAlert, onClick: (TransitAlert) -> Unit) {
 
 @Composable
 private fun TransitAlertDialog(a: TransitAlert, onDismiss: () -> Unit) {
-    AlertDialog(
+    ArkiAlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) } },
         title = {
@@ -1564,9 +1564,10 @@ private fun TransitFullDayOverlay(
 ) {
     BackHandler(onBack = onClose)
     val context = LocalContext.current
+    val resources = LocalResources.current
     var fav by remember(stop) { mutableStateOf(TransitFavorites.isStopFav(context, stop.gtfsId)) }
     var rows by remember(stop) { mutableStateOf<List<FullDayRow>?>(null) }
-    var status by remember(stop) { mutableStateOf(context.getString(R.string.transit_full_day_loading)) }
+    var status by remember(stop) { mutableStateOf(resources.getString(R.string.transit_full_day_loading)) }
     LaunchedEffect(stop) {
         val ns = withContext(Dispatchers.IO) {
             try {
@@ -1579,7 +1580,7 @@ private fun TransitFullDayOverlay(
             }
         }
         if (ns == null || ns.departures.isEmpty()) {
-            status = context.getString(R.string.transit_full_day_failed)
+            status = resources.getString(R.string.transit_full_day_failed)
             rows = emptyList()
         } else {
             rows = buildFullDayRows(ns.departures)
@@ -1626,7 +1627,7 @@ private fun TransitFullDayOverlay(
             // Suosikkitähti: lisää/poista pysäkki suosikeista (näkyy Lähilähdöissä ja widgetin valinnassa).
             IconButton(
                 onClick = {
-                    val label = if (stop.name.isNullOrEmpty()) context.getString(R.string.transit_stop) else stop.name
+                    val label = if (stop.name.isNullOrEmpty()) resources.getString(R.string.transit_stop) else stop.name
                     fav = TransitFavorites.toggleStopFav(context, stop.gtfsId, label)
                     Toast.makeText(
                         context,
@@ -2104,6 +2105,7 @@ private fun PulsingLiveDot(color: Color) {
 private fun TransitDetailOverlay(detail: TransitDetail, onClose: () -> Unit) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val context = LocalContext.current
+    val resources = LocalResources.current
     BackHandler(onBack = onClose)
 
     var routePatterns by remember(detail) { mutableStateOf<RoutePatterns?>(null) }
@@ -2111,7 +2113,7 @@ private fun TransitDetailOverlay(detail: TransitDetail, onClose: () -> Unit) {
     var timeline by remember(detail) { mutableStateOf<TripTimeline?>(null) }
     var banner by remember(detail) {
         mutableStateOf(
-            context.getString(
+            resources.getString(
                 if (detail is TransitDetail.Route) R.string.transit_loading_route else R.string.transit_loading_trip,
             ),
         )
@@ -2139,7 +2141,7 @@ private fun TransitDetailOverlay(detail: TransitDetail, onClose: () -> Unit) {
             try { DigitransitApi.routePatterns(detail.routeGtfsId, regionForGtfsId(detail.routeGtfsId)) } catch (e: Exception) { null }
         }
         if (rp == null || rp.patterns.isEmpty()) {
-            banner = context.getString(R.string.transit_line_failed)
+            banner = resources.getString(R.string.transit_line_failed)
             return@LaunchedEffect
         }
         routePatterns = rp
@@ -2153,7 +2155,7 @@ private fun TransitDetailOverlay(detail: TransitDetail, onClose: () -> Unit) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
                 if (isRoute) {
-                    banner = banner.takeIf { timeline != null } ?: context.getString(R.string.transit_loading_timetable)
+                    banner = banner.takeIf { timeline != null } ?: resources.getString(R.string.transit_loading_timetable)
                 }
                 val tl = withContext(Dispatchers.IO) {
                     try {
@@ -2172,7 +2174,7 @@ private fun TransitDetailOverlay(detail: TransitDetail, onClose: () -> Unit) {
                     }
                 }
                 if (tl == null || tl.stops.isEmpty()) {
-                    banner = context.getString(
+                    banner = resources.getString(
                         if (isRoute) R.string.transit_line_timetable_failed else R.string.transit_trip_failed,
                     )
                 } else {
@@ -2369,7 +2371,7 @@ private fun TransitDetailOverlay(detail: TransitDetail, onClose: () -> Unit) {
                     TextButton(onClick = {
                         patternIdx = (patternIdx + 1) % rp.patterns.size
                         timeline = null
-                        banner = context.getString(R.string.transit_loading_timetable)
+                        banner = resources.getString(R.string.transit_loading_timetable)
                     }) {
                         Text(
                             stringResource(R.string.transit_choose_direction),
@@ -2601,7 +2603,8 @@ internal fun HslDisruptionsScreen() {
     val refreshTick = LocalRefreshTick.current
     var all by remember { mutableStateOf<List<TransitAlert>?>(null) }
     val context = LocalContext.current
-    var status by remember { mutableStateOf(context.getString(R.string.transit_disruptions_loading)) }
+    val resources = LocalResources.current
+    var status by remember { mutableStateOf(resources.getString(R.string.transit_disruptions_loading)) }
     var query by remember { mutableStateOf("") }
     var modeFilter by remember { mutableStateOf<String?>(null) }
     var activeOnly by remember { mutableStateOf(true) }
@@ -2618,12 +2621,12 @@ internal fun HslDisruptionsScreen() {
     var favoritesOnly by remember { mutableStateOf(DisruptionNav.consumeFocusFavorites() && hasFavorites) }
 
     LaunchedEffect(refreshTick, region) {
-        if (all == null) status = context.getString(R.string.transit_disruptions_loading)
+        if (all == null) status = resources.getString(R.string.transit_disruptions_loading)
         val result = withContext(Dispatchers.IO) {
             try { DigitransitApi.serviceAlerts(region) } catch (e: Exception) { null }
         }
         if (result == null) {
-            if (all == null) status = context.getString(R.string.transit_disruptions_failed)
+            if (all == null) status = resources.getString(R.string.transit_disruptions_failed)
         } else {
             all = result
         }
@@ -2681,13 +2684,13 @@ internal fun HslDisruptionsScreen() {
             modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 16.dp, top = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            FilterChip(
+            ArkiFilterChip(
                 selected = activeOnly,
                 onClick = { activeOnly = !activeOnly },
                 label = { Text(stringResource(R.string.transit_filter_active_only)) },
             )
             if (hasFavorites) {
-                FilterChip(
+                ArkiFilterChip(
                     selected = favoritesOnly,
                     onClick = { favoritesOnly = !favoritesOnly },
                     label = { Text(stringResource(R.string.transit_filter_favourites_only)) },
@@ -2763,7 +2766,7 @@ private fun transitModeChipIcon(mode: String?): Int =
  *  tekstivärin (FilterChip-oletus), 18 dp. Suodatuslogiikka säilyy kutsujalla. */
 @Composable
 private fun ModeFilterChip(selected: Boolean, label: String, mode: String?, onClick: () -> Unit) {
-    FilterChip(
+    ArkiFilterChip(
         selected = selected,
         onClick = onClick,
         label = { Text(label) },

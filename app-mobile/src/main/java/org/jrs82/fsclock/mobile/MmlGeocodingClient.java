@@ -77,6 +77,15 @@ final class MmlGeocodingClient {
         return result;
     }
 
+    static JSONObject reverseHistory(double latitude, double longitude, String lang, String source) throws Exception {
+        if (!isConfigured()) return null;
+        String url = BASE + "/pelias/reverse?lang=" + ("sv".equals(lang) ? "sv" : "fi")
+                + "&sources=" + source + "&size=10&boundary.circle.radius=" + ("addresses".equals(source) ? 200 : 2000)
+                + "&point.lon=" + String.format(Locale.US, "%.7f", longitude)
+                + "&point.lat=" + String.format(Locale.US, "%.7f", latitude);
+        return new JSONObject(httpGet(url));
+    }
+
     static MmlPlace reversePlace(double latitude, double longitude) throws Exception {
         if (!isConfigured()) return null;
         String url = BASE + "/pelias/reverse"
@@ -382,7 +391,7 @@ final class MmlGeocodingClient {
             if (code != 200) {
                 // Kuluta errorStream jotta socket vapautuu yhdistyspooliin.
                 drainStream(conn.getErrorStream());
-                throw new IOException("MML HTTP " + code + " " + conn.getResponseMessage());
+                throw new MmlHttpException(code);
             }
             try (InputStream is = conn.getInputStream();
                  ByteArrayOutputStream baos = new ByteArrayOutputStream()) {

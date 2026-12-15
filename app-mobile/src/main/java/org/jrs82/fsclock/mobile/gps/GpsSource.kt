@@ -11,11 +11,11 @@ import android.os.HandlerThread
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * GPS-mittariston ainoa paikannuksen kuuntelija: GPS_PROVIDER sekunnin välein ja satelliittien tila
+ * Mittariston ja matkan GPS-lähde: GPS_PROVIDER sekunnin välein ja satelliittien tila
  * omassa säikeessään. Näkymä ja matkan taustapalvelu varaavat lähteen ([acquire]) ja vapauttavat sen
  * ([release]); kuuntelu on päällä vain, kun varaajia on, joten GPS ei jää päälle turhaan.
  *
- * Verkkopaikannusta ei kuunnella: siinä ei ole nopeutta. Lenkkiseuranta pitää oman kuuntelijansa.
+ * Mittariston kartta kuuntelee lisäksi omaa likimääräistä näyttösijaintiaan. Lenkkiseurannalla on oma kuuntelija.
  */
 object GpsSource {
 
@@ -169,6 +169,8 @@ object GpsSource {
     /** Mittauksen aika otetaan laitteen käynnistyksestä kuluneesta ajasta, ei seinäkellosta. */
     private fun toFix(loc: Location): GpsFix = GpsFix(
         rtMs = loc.elapsedRealtimeNanos / 1_000_000L,
+        wallMs = loc.time,
+        bearing = loc.bearing.takeIf { loc.hasBearing() && it.isFinite() },
         lat = loc.latitude,
         lon = loc.longitude,
         speedMps = if (loc.hasSpeed()) loc.speed else null,

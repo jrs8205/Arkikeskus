@@ -23,6 +23,9 @@ import kotlinx.coroutines.flow.StateFlow
 /** Varattu muistutus: paikallaanolojakson tunniste ja tilannekuva, josta ilmoitus rakennetaan. */
 data class ReminderClaim(val token: Long, val snapshot: TripSnapshot)
 
+/** Näyttöä varten viimeisen hyväksytyn mittauksen jakso ja molemmat monotoniset ajat. */
+internal data class RouteAnchor(val segment: Long, val runMs: Long, val rtMs: Long)
+
 object TripTracker {
 
     private val mutableState = MutableStateFlow(TripSnapshot())
@@ -33,6 +36,11 @@ object TripTracker {
     private var calculator = TripCalculator()
     private var store: TripStore? = null
     internal lateinit var archive: TripArchive
+        private set
+    internal lateinit var routes: RouteRecorder
+        private set
+    private var segment = kotlin.random.Random.nextLong()
+    @Volatile internal var routeAnchor: RouteAnchor? = null
         private set
     private var timing = CarTiming()
     private var retryConnection: Long? = null
@@ -87,7 +95,14 @@ object TripTracker {
         }
         s.recover(saved, restored, current, timing)
         val app = context.applicationContext
-        archive = TripArchive(s, { row -> CarTripNotifications.saved(app, row) }) { FsClockDb.get(app).tripDao() }
+        val routeStorage = RouteStorage { FsClockDb.get(app) }
+        routes = RouteRecorder(routeStorage)
+        val active = s.tripId.takeIf { restored.phase == TripPhase.PAUSED }
+        routes.recover(active, s.pendingTrips().mapTo(mutableSetOf()) { it.id })
+        routes.select(s.tripId, restored.totalMs.takeIf { saved.phase == TripPhase.RUNNING })
+        archive = TripArchive(s, { row -> CarTripNotifications.saved(app, row) }, routeStorage, routes) {
+            FsClockDb.get(app).tripDao()
+        }
         archive.recover()
         // Prosessin alussa mikään matka ei ole käynnissä (käynnissä ollut palautettiin juuri tauolle), joten
         // muistutusta "Matka on yhä käynnissä" tai sen tarkistusherätystä ei saa olla. Kumpikin on voinut jäädä
@@ -124,6 +139,9 @@ object TripTracker {
         if (!acceptsCommands() || !calculator.finish(at.elapsedMs)) return false
         AutoTripPrefs(context).supersedeStart()
         finishing = true
+        routeAnchor = null
+        routes.endSegment(calculator.snapshot(at.elapsedMs).totalMs)
+        routes.finish()
         val end = at.copy(wallMs = timing.disconnectWall ?: at.wallMs)
         clearWait(context)
         store!!.transition(calculator.snapshot(at.elapsedMs), end, timing = timing)
@@ -194,6 +212,8 @@ object TripTracker {
         if (!calculator.finish(at.elapsedMs)) return
         clearWait(context)
         val discard = discardAutoTrip(timing.startedAuto, true, calculator.snapshot(at.elapsedMs).distanceM)
+        routes.endSegment(calculator.snapshot(at.elapsedMs).totalMs)
+        if (discard) routes.discard() else routes.finish()
         if (discard) {
             calculator.reset()
             timing = CarTiming()
@@ -217,7 +237,7 @@ object TripTracker {
         val at = stamp()
         when (carAction(state.value.phase, timing, event, at.wallMs)) {
             CarAction.WAIT -> {
-                calculator.pause(at.elapsedMs)
+                if (calculator.pause(at.elapsedMs)) routes.endSegment(calculator.snapshot(at.elapsedMs).totalMs)
                 timing = timing.copy(pausedWall = timing.pausedWall ?: at.wallMs, userPaused = false,
                     disconnectWall = at.wallMs, disconnectElapsed = at.elapsedMs, boot = bootCount(context))
                 store!!.transition(publish(), at, timing = timing)
@@ -272,7 +292,10 @@ object TripTracker {
     @Synchronized
     fun persist(context: Context) {
         init(context)
-        if (!finishing && mutableState.value.phase == TripPhase.RUNNING) store?.save(calculator.snapshot(now()), stamp())
+        if (!finishing && mutableState.value.phase == TripPhase.RUNNING) {
+            store?.save(calculator.snapshot(now()), stamp())
+            routes.flush()
+        }
     }
 
     /**
@@ -333,7 +356,14 @@ object TripTracker {
                 else -> if (newTrip) CarTiming(startedAuto = autoStart) else timing
             }
             gate.changed(at.elapsedMs)
-            store?.transition(publish(), at, newTrip, timing)
+            if (newTrip) routeAnchor = null
+            val snapshot = publish()
+            store?.transition(snapshot, at, newTrip, timing)
+            when {
+                newTrip -> routes.select(store?.tripId)
+                snapshot.phase == TripPhase.NONE -> routes.select(null)
+                snapshot.phase == TripPhase.PAUSED -> routes.endSegment(snapshot.totalMs)
+            }
         }
         return changed
     }
@@ -341,15 +371,25 @@ object TripTracker {
     @Synchronized
     private fun onFix(fix: GpsFix) {
         if (finishing) return
-        calculator.onFix(fix)
+        calculator.onFix(fix)?.let { accepted ->
+            if (accepted.startsSegment) segment++
+            // Kartan on saatava jakson aikavertailu ennen kuin add voi julkaista sen ensimmäisen pisteen.
+            routeAnchor = RouteAnchor(segment, accepted.runMs, fix.rtMs)
+            routes.add(accepted.routePoint(segment, fix))
+        }
         val s = publish()
         // Tallennus kulkee mittausten tahdissa: mittaus herättää puhelimen myös näytön ollessa pois,
         // toisin kuin palvelun oma tikki, joka voi nukkua. Prosessin kuollessa menetetään enintään ~10 s.
         if (s.phase == TripPhase.RUNNING && persistThrottle.due(now())) store?.save(s, stamp())
     }
 
+    @Synchronized internal fun flushRoute() {
+        if (initialized) routes.flush()
+    }
+
     private fun publish(): TripSnapshot {
         val s = calculator.snapshot(now()).let { if (timing.waiting) it.copy(waitingForCar = true) else it }
+        if (s.phase != TripPhase.RUNNING) routeAnchor = null
         mutableState.value = s
         return s
     }

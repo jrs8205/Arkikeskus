@@ -29,7 +29,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -38,7 +37,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -201,10 +200,10 @@ internal fun PlacesSection(onPlaceChosen: () -> Unit) {
                     val sm = SettingsManager.get()
                     if (sm.isFavoritePlace(current)) {
                         sm.removeFavoritePlace(current)
-                        Toast.makeText(context, context.getString(R.string.places_fav_removed), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, R.string.places_fav_removed, Toast.LENGTH_SHORT).show()
                     } else {
                         sm.addFavoritePlace(current)
-                        Toast.makeText(context, context.getString(R.string.places_fav_added), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, R.string.places_fav_added, Toast.LENGTH_SHORT).show()
                     }
                     tick++
                 }) {
@@ -552,6 +551,7 @@ private suspend fun requestCurrentLocation(context: Context, force: Boolean): Lo
 @Composable
 internal fun StepsSection() {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
     val hcAvailable = remember { HealthConnectStepsBridge.isAvailable(context) }
     val stepCounter = remember { StepCounter(context) }
@@ -721,7 +721,7 @@ internal fun StepsSection() {
             HealthConnectStepsBridge.historyWithCalories(context, period, count, hcCaloriesGranted) { labels, steps, active, _ ->
                 if (myGen == historyGen[0]) {
                     historyRows = hcHistoryRows(context, prefs, labels, steps, active, period)
-                    historyNote = if (historyRows.isEmpty()) "" else context.getString(R.string.steps_note_hc_calories)
+                    historyNote = if (historyRows.isEmpty()) "" else resources.getString(R.string.steps_note_hc_calories)
                     historyLoading = false
                 }
             }
@@ -738,8 +738,8 @@ internal fun StepsSection() {
             }
             if (myGen == historyGen[0]) {
                 historyRows = rows
-                val base = context.getString(R.string.steps_note_raw)
-                historyNote = if (ph > 0 && pw > 0) context.getString(R.string.steps_note_raw_calories, base) else base
+                val base = resources.getString(R.string.steps_note_raw)
+                historyNote = if (ph > 0 && pw > 0) resources.getString(R.string.steps_note_raw_calories, base) else base
                 historyLoading = false
             }
         }
@@ -764,7 +764,7 @@ internal fun StepsSection() {
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.steps_counter), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Switch(
+                    ArkiSwitch(
                         checked = enabled && available,
                         enabled = available,
                         onCheckedChange = { on ->
@@ -801,7 +801,7 @@ internal fun StepsSection() {
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                         )
-                        Switch(
+                        ArkiSwitch(
                             checked = useHcEnabled,
                             onCheckedChange = { on ->
                                 useHcEnabled = on
@@ -884,7 +884,7 @@ internal fun StepsSection() {
                             exportSteps(context, prefs, useHc, hcCaloriesGranted, stepCounter) { result ->
                                 exporting = false
                                 if (result != null && result.ok) exportResult = result
-                                else Toast.makeText(context, context.getString(R.string.steps_export_failed), Toast.LENGTH_LONG).show()
+                                else Toast.makeText(context, R.string.steps_export_failed, Toast.LENGTH_LONG).show()
                             }
                         }
                     },
@@ -938,7 +938,7 @@ internal fun StepsSection() {
                                         Intent("androidx.health.ACTION_HEALTH_CONNECT_SETTINGS"))
                                 } catch (e: Exception) {
                                     Toast.makeText(context,
-                                        context.getString(R.string.steps_hc_settings_failed), Toast.LENGTH_SHORT).show()
+                                        resources.getString(R.string.steps_hc_settings_failed), Toast.LENGTH_SHORT).show()
                                 }
                             }) { Text(stringResource(R.string.steps_hc_open)) }
                         }
@@ -974,7 +974,7 @@ internal fun StepsSection() {
 
     val res = exportResult
     if (res != null) {
-        AlertDialog(
+        ArkiAlertDialog(
             onDismissRequest = { exportResult = null },
             title = { Text(stringResource(R.string.steps_export_saved_title)) },
             text = { Text(stringResource(R.string.steps_export_saved_text, res.fileName)) },
@@ -987,7 +987,7 @@ internal fun StepsSection() {
                         view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         context.startActivity(view)
                     } catch (e: Exception) {
-                        Toast.makeText(context, context.getString(R.string.steps_no_app_to_open), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, R.string.steps_no_app_to_open, Toast.LENGTH_SHORT).show()
                     }
                 }) { Text(stringResource(R.string.common_open)) }
             },
@@ -1087,7 +1087,7 @@ private fun StepsTodayContent(
         Text(stringResource(if (hasProfile) R.string.steps_profile_edit else R.string.steps_profile_add))
     }
     Spacer(Modifier.height(4.dp))
-    Button(onClick = onExport, enabled = !exporting, modifier = Modifier.fillMaxWidth()) {
+    Button(onClick = onExport, enabled = !exporting, colors = arkiButtonColors(), modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(if (exporting) R.string.steps_exporting else R.string.steps_export_button))
     }
 }
@@ -1100,7 +1100,7 @@ private fun ProfileDialog(prefs: SharedPreferences, onDismiss: () -> Unit, onSav
     var weight by remember { mutableStateOf(numText(prefs.getFloat(KEY_PROFILE_WEIGHT, 0f))) }
     var step by remember { mutableStateOf(numText(prefs.getFloat(KEY_PROFILE_STEP, 0f))) }
 
-    AlertDialog(
+    ArkiAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.steps_profile_title)) },
         text = {

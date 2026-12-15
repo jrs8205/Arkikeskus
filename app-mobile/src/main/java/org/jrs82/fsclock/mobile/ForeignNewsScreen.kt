@@ -29,14 +29,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -58,7 +57,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -69,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.preference.PreferenceManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -424,7 +423,13 @@ private fun NewsFilterSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var input by remember { mutableStateOf("") }
     val accent = ArkiTheme.colors.newsAccent
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+        dragHandle = { BottomSheetDefaults.DragHandle(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)) },
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -491,7 +496,7 @@ private fun NewsFilterSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Switch(checked = enabled, onCheckedChange = onToggleEnabled)
+                ArkiSwitch(checked = enabled, onCheckedChange = onToggleEnabled)
             }
             Spacer(Modifier.height(18.dp))
             // Aihepaketit
@@ -508,7 +513,7 @@ private fun NewsFilterSheet(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(stringResource(pack.labelRes), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    Switch(
+                    ArkiSwitch(
                         checked = pack.id in activePackIds,
                         onCheckedChange = { onTogglePack(pack.id, it) },
                     )
@@ -614,7 +619,7 @@ private fun MutedWordChip(word: String, onRemove: () -> Unit) {
 @Composable
 internal fun NewsOnboardingDialog(onDone: (List<String>) -> Unit, onSkip: () -> Unit) {
     val selected = remember { mutableStateListOf<String>() }
-    AlertDialog(
+    ArkiAlertDialog(
         onDismissRequest = onSkip,
         title = { Text(stringResource(R.string.news_onboarding_title)) },
         text = {

@@ -85,9 +85,9 @@ internal fun JSONObject.tripOrNull(): TripEntity? {
         optBoolean("startedAutomatically", false), optBoolean("endedAutomatically", false))
 }
 
-internal fun JSONObject.putTrips(entries: List<TripEntity>) {
+internal fun JSONObject.putTrips(entries: List<TripEntity>, route: ((TripEntity) -> TripRoute)? = null) {
     val rows = JSONArray()
-    entries.forEach { rows.put(it.toJson()) }
+    entries.forEach { entry -> rows.put(entry.toJson().apply { route?.invoke(entry)?.let { putRoute(it) } }) }
     put("trips", rows)
 }
 

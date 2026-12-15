@@ -24,6 +24,15 @@ class DashboardPrefsTest {
         val prefs = FakeSharedPreferences()
         assertEquals(DashboardView.BASIC, DashboardPrefs.view(prefs))
         assertFalse(DashboardPrefs.keepScreenOn(prefs))
+        assertTrue(DashboardPrefs.showScaleBar(prefs))
+    }
+
+    @Test fun mittakaavanVoiPiilottaaJaPalauttaa() {
+        val prefs = FakeSharedPreferences()
+        prefs.edit().putBoolean(GpsDashboardModel.KEY_SHOW_SCALE_BAR, false).apply()
+        assertFalse(DashboardPrefs.showScaleBar(prefs))
+        prefs.edit().putBoolean(GpsDashboardModel.KEY_SHOW_SCALE_BAR, true).apply()
+        assertTrue(DashboardPrefs.showScaleBar(prefs))
     }
 
     @Test fun vaaranTyyppinenArvoOnOletusEikaKaada() {
@@ -35,5 +44,6 @@ class DashboardPrefsTest {
         }
         assertEquals(DashboardView.BASIC, DashboardPrefs.view(throwing))
         assertFalse(DashboardPrefs.keepScreenOn(throwing))
+        assertTrue(DashboardPrefs.showScaleBar(throwing))
     }
 }

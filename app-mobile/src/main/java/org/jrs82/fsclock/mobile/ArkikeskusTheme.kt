@@ -2,8 +2,11 @@ package org.jrs82.fsclock.mobile
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material.ripple.RippleAlpha
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -16,7 +19,6 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 
 /**
@@ -110,20 +112,6 @@ internal val DarkColors = darkColorScheme(
     surfaceContainerHigh = Color(0xFF272A31),
     surfaceContainerHighest = Color(0xFF32353C),
 )
-
-internal data class HistoryColors(val page: Color, val card: Color, val pill: Color, val border: Color)
-
-private val ColorScheme.darkHistory: Boolean get() = background.luminance() < 0.5f
-
-internal val ColorScheme.historyCarIcon: Color get() = if (darkHistory) onPrimaryContainer else primary
-
-internal fun historyColors(scheme: ColorScheme): HistoryColors = with(scheme) {
-    if (darkHistory) HistoryColors(background, surfaceContainer, surfaceContainerHigh, outlineVariant)
-    else HistoryColors(surfaceContainer, surfaceContainerLowest, surfaceContainer, outlineVariant)
-}
-
-@Composable
-internal fun historyColors(): HistoryColors = historyColors(MaterialTheme.colorScheme)
 
 // ----------------------------------------------------------------------------
 // Semanttiset korttivärit (OSA B / B2) — aihekohtainen värikoodaus.
@@ -260,6 +248,10 @@ internal val DarkArki = ArkiColors(
 
 private val LocalArkiColors = staticCompositionLocalOf { LightArki }
 
+private val arkiRipple = RippleConfiguration(
+    rippleAlpha = RippleAlpha(draggedAlpha = 0.16f, focusedAlpha = 0.12f, hoveredAlpha = 0.08f, pressedAlpha = 0.12f),
+)
+
 /** Ergonominen pääsy semanttisiin korttiväreihin: `ArkiTheme.colors.priceCheap` ym. */
 object ArkiTheme {
     val colors: ArkiColors
@@ -279,7 +271,10 @@ fun ArkikeskusTheme(
         darkTheme -> DarkColors
         else -> LightColors
     }
-    CompositionLocalProvider(LocalArkiColors provides if (darkTheme) DarkArki else LightArki) {
+    CompositionLocalProvider(
+        LocalArkiColors provides if (darkTheme) DarkArki else LightArki,
+        LocalRippleConfiguration provides arkiRipple,
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography(),

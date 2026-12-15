@@ -21,6 +21,31 @@ def create_table(db, entity):
 
 
 class TripMigrationTest(unittest.TestCase):
+    def test_migration9to10KeepsTripsAndAddsRouteTables(self):
+        old = {e["tableName"]: e for e in entities(9)}
+        new = {e["tableName"]: e for e in entities(10)}
+        self.assertEqual(old, {name: new[name] for name in old})
+        self.assertEqual({"trip_points", "trip_stops", "trip_route_state"}, new.keys() - old.keys())
+        source = (MODULE / "core/java/org/jrs82/fsclock/db/FsClockDb.java").read_text(encoding="utf-8")
+        block = source.split("new Migration(9, 10)", 1)[1].split("};", 1)[0]
+        with sqlite3.connect(":memory:") as db, sqlite3.connect(":memory:") as fresh:
+            for entity in old.values():
+                create_table(db, entity)
+            trip = ("legacy", 100, 200, 0, 25., 100, 50, 1., 0, 0)
+            db.execute("INSERT INTO trips VALUES (?,?,?,?,?,?,?,?,?,?)", trip)
+            for sql in re.findall(r'db\.execSQL\("([^"]+)"\);', block):
+                db.execute(sql)
+            for table, entity in new.items():
+                create_table(fresh, entity)
+                for pragma in ("table_info", "index_list", "foreign_key_list"):
+                    sql = f"PRAGMA {pragma}({table})"
+                    self.assertEqual(fresh.execute(sql).fetchall(), db.execute(sql).fetchall())
+                if table in ("trip_points", "trip_stops"):
+                    indices = db.execute(f"PRAGMA index_list({table})").fetchall()
+                    self.assertTrue(any(db.execute(f"PRAGMA index_info({i[1]})").fetchone()[2] == "tripId"
+                                        for i in indices))
+            self.assertEqual(trip, db.execute("SELECT * FROM trips").fetchone())
+
     def test_upgrade_and_backup_merge(self):
         old = entities(7)
         new = {entity["tableName"]: entity for entity in entities(8)}

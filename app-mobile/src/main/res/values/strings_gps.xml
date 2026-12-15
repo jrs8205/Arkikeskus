@@ -85,4 +85,34 @@
     <string name="car_started">Started automatically</string>
     <string name="car_ended">Ended automatically</string>
     <string name="car_paired_unknown">Pairing status unavailable</string>
+    <string name="car_nearby_explanation">Allow access to nearby devices to see paired cars.</string>
+    <string name="car_bluetooth_off">Bluetooth is off. Turn it on to see paired cars.</string>
+    <string name="car_no_adapter">This device has no Bluetooth adapter.</string>
+    <string name="gps_view_map">Map</string>
+    <string name="gps_route_stops">Stops (%1$d)</string>
+    <string name="gps_route_spoken_stop">Stop %1$d, %2$s, %3$s</string>
+    <string name="gps_route_before">Stationary before departure %1$s</string>
+    <string name="gps_route_after">Stationary at the end %1$s</string>
+    <string name="gps_route_start">Departure</string>
+    <string name="gps_route_end">Arrival</string>
+    <string name="gps_route_stop_title">Stop %1$d</string>
+    <string name="gps_route_expand">Enlarge map</string>
+    <string name="gps_route_expanded">Expanded map</string>
+    <string name="gps_route_close">Close expanded map</string>
+    <string name="gps_route_no_stops">No stops</string>
+    <string name="gps_route_missing">No route was saved for this trip.</string>
+    <plurals name="gps_route_day">
+        <item quantity="one">Routes for the day, %1$d stop</item>
+        <item quantity="other">Routes for the day, %1$d stops</item>
+    </plurals>
+    <string name="gps_map_approximate">%1$s, approximate location</string>
+    <string name="gps_map_center">Center on my location</string>
+    <string name="gps_map_title">Maps</string>
+    <string name="gps_show_scale_bar">Show map scale</string>
+    <string name="gps_show_scale_bar_help">Shown on the GPS speed map and the maps in Trip history.</string>
+    <string name="gps_map_sources">OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors</string>
+    <plurals name="gps_route_description">
+        <item quantity="one">Trip route, %1$d stop</item>
+        <item quantity="other">Trip route, %1$d stops</item>
+    </plurals>
 </resources>

@@ -109,6 +109,8 @@ class TripStore(private val prefs: SharedPreferences, private val newId: () -> S
         editor.apply()
     }
 
+    internal val tripId: String? get() = prefs.getString(ID, null)
+
     internal fun carTiming() = CarTiming(
         startedAuto = prefs.getBoolean("car_started", false),
         pausedWall = (prefs.all["pause_wall"] as? Long),

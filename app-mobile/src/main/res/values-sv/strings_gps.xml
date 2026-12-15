@@ -85,4 +85,34 @@
     <string name="car_started">Startades automatiskt</string>
     <string name="car_ended">Avslutades automatiskt</string>
     <string name="car_paired_unknown">Parkopplingsstatus är inte tillgänglig</string>
+    <string name="car_nearby_explanation">Tillåt åtkomst till enheter i närheten för att se parkopplade bilar.</string>
+    <string name="car_bluetooth_off">Bluetooth är avstängt. Slå på det för att se parkopplade bilar.</string>
+    <string name="car_no_adapter">Enheten har ingen Bluetooth-adapter.</string>
+    <string name="gps_view_map">Karta</string>
+    <string name="gps_route_stops">Stopp (%1$d)</string>
+    <string name="gps_route_spoken_stop">Stopp %1$d, %2$s, %3$s</string>
+    <string name="gps_route_before">Stillastående före start %1$s</string>
+    <string name="gps_route_after">Stillastående i slutet %1$s</string>
+    <string name="gps_route_start">Start</string>
+    <string name="gps_route_end">Framme</string>
+    <string name="gps_route_stop_title">Stopp %1$d</string>
+    <string name="gps_route_expand">Förstora kartan</string>
+    <string name="gps_route_expanded">Förstorad karta</string>
+    <string name="gps_route_close">Stäng den förstorade kartan</string>
+    <string name="gps_route_no_stops">Inga stopp</string>
+    <string name="gps_route_missing">Ingen rutt har sparats för den här resan.</string>
+    <plurals name="gps_route_day">
+        <item quantity="one">Dagens rutter, %1$d stopp</item>
+        <item quantity="other">Dagens rutter, %1$d stopp</item>
+    </plurals>
+    <string name="gps_map_approximate">%1$s, ungefärlig position</string>
+    <string name="gps_map_center">Centrera på min position</string>
+    <string name="gps_map_title">Kartor</string>
+    <string name="gps_show_scale_bar">Visa skala på kartan</string>
+    <string name="gps_show_scale_bar_help">Visas på kartan i GPS-hastighet och på kartorna i Resehistorik.</string>
+    <string name="gps_map_sources">OpenFreeMap, © OpenMapTiles, © OpenStreetMaps bidragsgivare</string>
+    <plurals name="gps_route_description">
+        <item quantity="one">Resans rutt, %1$d stopp</item>
+        <item quantity="other">Resans rutt, %1$d stopp</item>
+    </plurals>
 </resources>

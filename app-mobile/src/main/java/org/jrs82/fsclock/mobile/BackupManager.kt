@@ -11,8 +11,8 @@ import org.jrs82.fsclock.db.WorkoutEntity
 import org.jrs82.fsclock.db.WorkoutPointEntity
 import org.jrs82.fsclock.db.WorkoutSplitEntity
 import org.jrs82.fsclock.mobile.gps.TripTracker
-import org.jrs82.fsclock.mobile.gps.putTrips
-import org.jrs82.fsclock.mobile.gps.tripEntries
+import org.jrs82.fsclock.mobile.gps.RouteStorage
+import org.jrs82.fsclock.mobile.gps.tripOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.InputStream
@@ -112,12 +112,11 @@ internal object BackupManager {
         root.put("prefs", prefsJson)
         root.put("workouts", workouts)
         TripTracker.init(context)
-        val trips = TripTracker.archive.export()
-        root.putTrips(trips)
+        val tripCount = TripTracker.archive.exportTo(root)
         val data = root.toString().toByteArray(Charsets.UTF_8)
         out.write(data)
         out.flush()
-        return ExportResult(all.size, prefCount, data.size, trips.size)
+        return ExportResult(all.size, prefCount, data.size, tripCount)
     }
 
     /** Suurin sallittu varmuuskopiotiedoston koko (100 lenkkiä ≈ 5–8 Mt → 30 Mt reilu marginaali). */
@@ -273,12 +272,16 @@ internal object BackupManager {
         // täynnä), KOKO lenkkijoukko peruuntuu → ei osittaista palautusta. Asetukset kirjoitetaan
         // vasta kun lenkit on saatu talteen, joten DB ja asetukset palautuvat joko molemmat tai
         // ei kumpikaan (poikkeus etenee kutsujan virhekäsittelyyn ilman puolittaista tilaa).
-        val trips = tripEntries(root)
+        val trips = root.optJSONArray("trips") ?: JSONArray()
+        val routes = RouteStorage { db }
         var imported = 0
         var importedTrips = 0
         db.runInTransaction(Runnable {
-            val tripDao = db.tripDao()
-            importedTrips = trips.count { tripDao.insertMissing(it) != -1L }
+            for (i in 0 until trips.length()) {
+                val json = trips.optJSONObject(i) ?: continue
+                val trip = json.tripOrNull() ?: continue
+                if (routes.restore(trip, json)) importedTrips++
+            }
             for (pw in pending) {
                 val id = dao.insertWorkout(pw.w)
                 pw.points.forEach { it.workoutId = id }

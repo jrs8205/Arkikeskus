@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -655,6 +656,7 @@ internal fun homeValidityText(context: Context, startMs: Long, endMs: Long, @Str
 @Composable
 internal fun HomeTrafficCard(onOpenTraffic: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val repo = remember { TrafficNoticesRepository() }
     val refresh = LocalRefreshTick.current
     // Myös kotipaikan/sijainnin vaihtuessa (rev kasvaa) → referenssikoordinaatit luetaan uudelleen.
@@ -664,7 +666,7 @@ internal fun HomeTrafficCard(onOpenTraffic: () -> Unit) {
     LaunchedEffect(refresh, rev) {
         val ref = referenceCoordinates(context)
         if (ref == null) {
-            note = context.getString(R.string.home_traffic_need_location)
+            note = resources.getString(R.string.home_traffic_need_location)
             notices = emptyList()
             return@LaunchedEffect
         }
@@ -676,7 +678,7 @@ internal fun HomeTrafficCard(onOpenTraffic: () -> Unit) {
             }
         }
         if (result == null) {
-            note = context.getString(R.string.home_traffic_failed)
+            note = resources.getString(R.string.home_traffic_failed)
             notices = emptyList()
         } else {
             note = null
@@ -761,6 +763,7 @@ private fun CompactTrafficRow(n: TrafficNotice) {
 @Composable
 internal fun HomeTransitCard(onOpenTransit: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val refresh = LocalRefreshTick.current
     // Myös kotipaikan/sijainnin vaihtuessa (rev kasvaa) → referenssikoordinaatit luetaan uudelleen.
     val rev = LocalHomeDataRevision.current
@@ -772,7 +775,7 @@ internal fun HomeTransitCard(onOpenTransit: () -> Unit) {
     LaunchedEffect(refresh, rev) {
         val ref = referenceCoordinates(context)
         if (ref == null) {
-            note = context.getString(R.string.home_transit_need_location)
+            note = resources.getString(R.string.home_transit_need_location)
             deps = emptyList()
             return@LaunchedEffect
         }
@@ -788,7 +791,7 @@ internal fun HomeTransitCard(onOpenTransit: () -> Unit) {
             }
         }
         if (result == null) {
-            note = context.getString(R.string.home_transit_failed)
+            note = resources.getString(R.string.home_transit_failed)
             deps = emptyList()
         } else {
             note = null

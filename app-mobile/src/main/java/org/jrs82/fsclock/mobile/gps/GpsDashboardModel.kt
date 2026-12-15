@@ -1,8 +1,8 @@
 package org.jrs82.fsclock.mobile.gps
 
-/** Mittariston kolme näkymää. Valinta tallennetaan nimellä ([name]). */
+/** Mittariston näkymät. Valinta tallennetaan nimellä ([name]). */
 enum class DashboardView {
-    BASIC, TRIP, FULL;
+    BASIC, TRIP, FULL, MAP;
 
     companion object {
         /** Tallennettu valinta; puuttuva tai tuntematon arvo on nykyistä vastaava Perus-näkymä. */
@@ -15,9 +15,10 @@ enum class DashboardView {
  * tilassa, milloin asettelu on vaaka ja milloin sovelluksen alapalkki piilotetaan.
  */
 object GpsDashboardModel {
-    /** Oletusasetukset: valittu näkymä ([DashboardView.name]) ja Näyttö päällä -kytkin. */
+    /** Mittariston ja karttojen oletusasetukset. */
     const val KEY_VIEW = "gps_dashboard_view"
     const val KEY_KEEP_SCREEN_ON = "gps_keep_screen_on"
+    const val KEY_SHOW_SCALE_BAR = "gps_show_scale_bar"
 
     /** Tätä matalammassa vaakaikkunassa (puhelin) alapalkki piilotetaan GPS-näkymässä. */
     const val COMPACT_HEIGHT_DP = 480

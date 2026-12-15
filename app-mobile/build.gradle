@@ -27,8 +27,8 @@ android {
         applicationId = 'org.jrs82.arkikeskus'
         minSdk = 30
         targetSdk = 35
-        versionCode = 97
-        versionName = '2.33.0'
+        versionCode = 99
+        versionName = '2.35.0'
         buildConfigField "String", "MML_API_KEY", "\"${mmlApiKey}\""
         buildConfigField "String", "DIGITRANSIT_KEY", "\"${digitransitKey}\""
         buildConfigField "String", "YLE_APP_ID", "\"${yleAppId}\""
@@ -142,20 +142,17 @@ dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'androidx.core:core-splashscreen:1.0.1'
 
-    // Jetpack Compose (UI-modernisointi). BOM 2024.06.00 = Compose 1.6.8 / Material3 1.2.1.
-    // Kirjastoversioita ei muutettu AGP 9 -siirtymässä: Kotlinin mukana tuleva Compose-kääntäjä
-    // toimii tämän ajonaikaisen kirjaston kanssa (käännös, 749 testiä ja laitetesti 20.11.2026).
-    def composeBom = platform('androidx.compose:compose-bom:2024.06.00')
+    // BOM sovittaa Compose-moduulit yhteen; Material 3 ja kuvakkeet käyttävät omia versionumeroitaan.
+    def composeBom = platform('androidx.compose:compose-bom:2026.02.01')
     implementation composeBom
     implementation 'androidx.compose.ui:ui'
     implementation 'androidx.compose.ui:ui-tooling-preview'
     implementation 'androidx.compose.material3:material3'
     implementation 'androidx.compose.material:material-icons-core'
-    implementation 'androidx.activity:activity-compose:1.9.0'
-    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.8.3'
+    implementation 'androidx.activity:activity-compose:1.13.0'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.10.0'
     debugImplementation 'androidx.compose.ui:ui-tooling'
-    // Jetpack Glance (kotinaytton widgetit, Compose-tyyliset). 1.1.1 = vakaa, yhteensopiva
-    // Compose BOM 2024.06.00:n kanssa (1.2.0+ vaatisi uudemman runtimen).
+    // Kotinäytön widgetit käyttävät Glancea, jonka versio valitaan Compose BOMista erikseen.
     implementation 'androidx.glance:glance-appwidget:1.1.1'
     implementation 'androidx.glance:glance-material3:1.1.1'
     implementation 'androidx.constraintlayout:constraintlayout:2.2.1'
@@ -167,9 +164,9 @@ dependencies {
     implementation 'com.google.android.gms:play-services-location:21.3.0'
     // Drive-varmuuskopio: Google-tilin valinta + OAuth-token (Drive REST hoidetaan HttpsURLConnectionilla)
     implementation 'com.google.android.gms:play-services-auth:21.2.0'
-    // 11.13.x: natiivikirjasto 16 KB-sivukohdistettu (vaaditaan uusilla Android 15+/16 KB-laitteilla;
-    // 11.5.2:n libmaplibre.so oli 4 KB-kohdistettu -> PageSizeMismatch-varoitus + latausriski).
-    implementation 'org.maplibre.gl:android-sdk:11.13.5'
+    // Matkakartta ja nykyiset MapView-kartat käyttävät samaa natiivikirjastoa.
+    implementation 'org.maplibre.gl:android-sdk:13.7.1'
+    implementation 'org.maplibre.compose:maplibre-compose-android:0.13.1'
     // HSL HFP -live-ajoneuvosijainnit (MQTT over TLS). minSdk 30 → ei android-retrofix-tarvetta.
     implementation 'com.hivemq:hivemq-mqtt-client:1.3.14'
     // Tampere/Nysse GTFS-RT live-ajoneuvosijainnit (Digitransit MQTT, protobuf-payload).
@@ -179,7 +176,7 @@ dependencies {
     implementation 'androidx.health.connect:connect-client:1.1.0'
     // Automaattinen päivittäinen varmuuskopio (AutoBackupWorker)
     implementation 'androidx.work:work-runtime-ktx:2.9.1'
-    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
 
     testImplementation 'junit:junit:4.13.2'
     // JVM-yksikkötestien XmlPullParser-toteutus (android.util.Xml on testeissä tynkä)

@@ -178,7 +178,7 @@
     <string name="settings_download_install_sub">Haetaan GitHub-julkaisusta. Asennukseen tarvitaan lupa asentaa tuntemattomista lähteistä.</string>
     <string name="settings_github">GitHub – lähdekoodi ja julkaisut</string>
     <string name="settings_place_sources">Paikannimet</string>
-    <string name="settings_place_sources_sub">Osoitteet: Maanmittauslaitos. Kunnat ja postinumeroalueet: Tilastokeskus (Paavo), CC BY 4.0; postinumeroalueiden nimiä on lyhennetty.</string>
+    <string name="settings_place_sources_sub">Maanmittauslaitoksen Geokoodauspalvelu käyttää rakennusten osoitteita Suomen ympäristökeskuksen Ryhti-järjestelmästä ja paikannimiä Nimistörekisteristä (CC BY 4.0). Kunnat ja postinumeroalueet ovat Tilastokeskuksen Paavo-aineistosta (CC BY 4.0). Postinumeroalueiden nimiä on lyhennetty.</string>
     <string name="settings_no_browser">Selainta ei löytynyt</string>
     <string name="settings_update_allow_unknown_sources">Salli ensin asennus tuntemattomista lähteistä, sitten yritä uudelleen.</string>
     <string name="settings_update_opening_installer">Avataan asennus…</string>

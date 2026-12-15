@@ -1,10 +1,12 @@
 package org.jrs82.fsclock.mobile
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,22 +17,34 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalAbsoluteTonalElevation
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -38,6 +52,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.jrs82.fsclock.R
 
@@ -61,16 +76,98 @@ internal fun ArkiCard(
     colors: CardColors = CardDefaults.cardColors(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ),
+    elevation: Dp = 1.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    if (onClick != null) {
-        Card(onClick = onClick, modifier = modifier, shape = shape, colors = colors,
-            elevation = elevation, content = content)
-    } else {
-        Card(modifier = modifier, shape = shape, colors = colors,
-            elevation = elevation, content = content)
+    val shadow = CardDefaults.cardElevation(defaultElevation = elevation)
+    // Kortin korkeus sävyttää myös sen sisällä käytettyjä surface-pintoja.
+    CompositionLocalProvider(LocalAbsoluteTonalElevation provides LocalAbsoluteTonalElevation.current + elevation) {
+        if (onClick != null) {
+            Card(onClick = onClick, modifier = modifier, shape = shape, colors = colors,
+                elevation = shadow, content = content)
+        } else {
+            Card(modifier = modifier, shape = shape, colors = colors,
+                elevation = shadow, content = content)
+        }
     }
+}
+
+/** Dialogin aiempi sävytetty pinta seuraa myös käyttäjän dynaamista palettia. */
+@Composable
+internal fun ArkiAlertDialog(
+    onDismissRequest: () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    title: (@Composable () -> Unit)? = null,
+    text: @Composable () -> Unit,
+    dismissButton: (@Composable () -> Unit)? = null,
+) {
+    AlertDialog(onDismissRequest = onDismissRequest, confirmButton = confirmButton, dismissButton = dismissButton,
+        title = title, text = text, containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp)
+}
+
+@Composable
+internal fun arkiButtonColors() = ButtonDefaults.buttonColors(
+    disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+    disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+)
+
+@Composable
+internal fun ArkiOutlinedButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        border = BorderStroke(1.dp, scheme.outline),
+        colors = ButtonDefaults.outlinedButtonColors(
+            contentColor = scheme.primary,
+            disabledContentColor = scheme.onSurface.copy(alpha = 0.38f),
+        ),
+        content = content,
+    )
+}
+
+@Composable
+internal fun ArkiFilterChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: @Composable () -> Unit,
+    enabled: Boolean = true,
+    leadingIcon: (@Composable () -> Unit)? = null,
+) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = label,
+        enabled = enabled,
+        leadingIcon = leadingIcon,
+        border = FilterChipDefaults.filterChipBorder(enabled, selected, borderColor = MaterialTheme.colorScheme.outline),
+    )
+}
+
+@Composable
+internal fun ArkiAssistChip(onClick: () -> Unit, label: @Composable () -> Unit, enabled: Boolean = true) {
+    AssistChip(
+        onClick = onClick,
+        label = label,
+        enabled = enabled,
+        border = AssistChipDefaults.assistChipBorder(enabled, borderColor = MaterialTheme.colorScheme.outline),
+    )
+}
+
+@Composable
+internal fun ArkiSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, enabled: Boolean = true) {
+    val scheme = MaterialTheme.colorScheme
+    Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled,
+        colors = SwitchDefaults.colors(
+            uncheckedTrackColor = scheme.surfaceVariant,
+            disabledUncheckedTrackColor = scheme.surfaceVariant.copy(alpha = 0.12f).compositeOver(scheme.surface),
+        ))
 }
 
 /**

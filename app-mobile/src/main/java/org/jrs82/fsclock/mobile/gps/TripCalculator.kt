@@ -69,6 +69,12 @@ data class ProcessExit(val session: String?, val wallMs: Long)
  */
 class TripCalculator(initial: TripSnapshot = TripSnapshot()) {
 
+    enum class FixBoundary { CONTINUOUS, RUN_START, MOVING_GAP, STOPPED_GAP }
+
+    data class AcceptedFix(val movingCandidate: Boolean, val boundary: FixBoundary, val runMs: Long, val leadMs: Long) {
+        val startsSegment: Boolean get() = boundary != FixBoundary.CONTINUOUS
+    }
+
     private var phase: TripPhase
     private var distanceM: Double
     private var totalBeforeRunMs: Long   // kokonaisaika ennen nykyistä käynnissä-jaksoa
@@ -163,17 +169,17 @@ class TripCalculator(initial: TripSnapshot = TripSnapshot()) {
         if (phase == TripPhase.RUNNING && token == idleSeq) reminded = false
     }
 
-    fun onFix(fix: GpsFix) {
-        if (phase != TripPhase.RUNNING) return
+    fun onFix(fix: GpsFix): AcceptedFix? {
+        if (phase != TripPhase.RUNNING) return null
         // Ennen aloitusta tai jatkamista mitattu (esim. välimuistista tullut) sijainti ei kuulu tähän jaksoon.
-        if (fix.rtMs < runSinceRtMs) return
-        if (!fix.lat.isFinite() || !fix.lon.isFinite()) return
-        val accuracy = fix.accuracyM ?: return
-        if (!accuracy.isFinite() || accuracy < 0f || accuracy > ACCURACY_MAX_M) return
+        if (fix.rtMs < runSinceRtMs) return null
+        if (!fix.lat.isFinite() || !fix.lon.isFinite()) return null
+        val accuracy = fix.accuracyM ?: return null
+        if (!accuracy.isFinite() || accuracy < 0f || accuracy > ACCURACY_MAX_M) return null
         // Matka lasketaan vain vastaanottimen omasta nopeudesta. Mittaus ilman kelvollista nopeutta ohitetaan
         // kokonaan: se ei kerrytä, nollaa eikä katkaise mitään, ja seuraava nopeudellinen mittaus kattaa välin.
         // Pelkistä sijainneista ei voi luotettavasti erottaa liikettä mittauskohinasta.
-        val speed = validSpeed(fix) ?: return
+        val speed = validSpeed(fix) ?: return null
         val moving = isMoving(fix, speed)
         val last = prev
         if (last == null) {
@@ -181,13 +187,14 @@ class TripCalculator(initial: TripSnapshot = TripSnapshot()) {
             integrator.reset()
             credit(integrator.add(fix.rtMs, speed, moving))
             prev = fix
-            return
+            return AcceptedFix(moving, FixBoundary.RUN_START, totalBeforeRunMs + fix.rtMs - runSinceRtMs, fix.rtMs - runSinceRtMs)
         }
         val dtMs = fix.rtMs - last.rtMs
-        if (dtMs <= 0L) return
+        if (dtMs <= 0L) return null
 
-        if (dtMs <= CONTINUOUS_MAX_MS) {
+        val boundary = if (dtMs <= CONTINUOUS_MAX_MS) {
             credit(integrator.add(fix.rtMs, speed, moving))
+            FixBoundary.CONTINUOUS
         } else {
             // Katko: nopeuksista ei voi päätellä välin matkaa, joten käytetään suoraa etäisyyttä. Edellinen
             // mittausjono päättyy, ja uusi alkaa tästä mittauksesta.
@@ -195,11 +202,11 @@ class TripCalculator(initial: TripSnapshot = TripSnapshot()) {
             val dtSec = dtMs / 1000.0
             val gapM = haversineM(last.lat, last.lon, fix.lat, fix.lon)
             val gapSpeed = gapM / dtSec
-            if (dtMs <= GAP_MAX_MS && gapM >= GAP_MIN_M && gapSpeed >= MOVING_MIN_MPS && gapSpeed <= SPEED_MAX_MPS) {
-                accrue(gapM, dtMs, fix.rtMs)
-            }
+            val credited = dtMs <= GAP_MAX_MS && gapM >= GAP_MIN_M && gapSpeed >= MOVING_MIN_MPS && gapSpeed <= SPEED_MAX_MPS
+            if (credited) accrue(gapM, dtMs, fix.rtMs)
             integrator.reset()
             credit(integrator.add(fix.rtMs, speed, moving))
+            if (credited) FixBoundary.MOVING_GAP else FixBoundary.STOPPED_GAP
         }
 
         val lastSpeed = validSpeed(last) ?: 0f
@@ -208,6 +215,8 @@ class TripCalculator(initial: TripSnapshot = TripSnapshot()) {
             if (candidate > maxSpeedMps) maxSpeedMps = candidate
         }
         prev = fix
+        return AcceptedFix(moving, boundary, totalBeforeRunMs + fix.rtMs - runSinceRtMs,
+            if (boundary == FixBoundary.STOPPED_GAP) dtMs else 0L)
     }
 
     /**

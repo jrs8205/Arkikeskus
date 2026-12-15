@@ -7,7 +7,6 @@ import android.graphics.Path;
 import android.util.AttributeSet;
 import android.view.View;
 
-import org.jrs82.fsclock.R;
 
 /**
  * Mercedes-tyylinen analoginen nopeusmittari 0..200 km/h.
@@ -29,6 +28,20 @@ public class GpsSpeedometerView extends View {
     private final Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint needlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint hubPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    private int textColor, mutedColor, accentColor, strokeColor, dialColor;
+
+    /** Mittaristo antaa samat teemavärit sekä natiivimittarille että Compose-korteille. */
+    public void setPalette(int text, int muted, int accent, int stroke, int dial) {
+        if (textColor == text && mutedColor == muted && accentColor == accent
+                && strokeColor == stroke && dialColor == dial) return;
+        textColor = text;
+        mutedColor = muted;
+        accentColor = accent;
+        strokeColor = stroke;
+        dialColor = dial;
+        invalidate();
+    }
 
     private float targetSpeed = 0f;
     private float displayedSpeed = 0f;
@@ -109,12 +122,6 @@ public class GpsSpeedometerView extends View {
         float cx = w / 2f;
         float cy = h / 2f;
         float radius = Math.min(w, h) * 0.46f;
-
-        int textColor = getContext().getColor(R.color.mobile_text_primary);
-        int mutedColor = getContext().getColor(R.color.mobile_text_secondary);
-        int accentColor = getContext().getColor(R.color.mobile_accent);
-        int strokeColor = getContext().getColor(R.color.mobile_card_stroke);
-        int dialColor = getContext().getColor(R.color.mobile_card_bg);
 
         dialPaint.setColor(dialColor);
         canvas.drawCircle(cx, cy, radius * 1.06f, dialPaint);
